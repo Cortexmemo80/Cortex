@@ -436,5 +436,65 @@
     "phone_number"
    ]
   }
+ },
+ {
+  "name": "send_social_message",
+  "description": "Bagli hesaplardan biri uzerinden kullanicinin YERINE mesaj yazar ve gonderir: telegram (mesaj), instagram (DM), tiktok (DM), gmail (e-posta), youtube (videoya yorum), whatsapp. Alici kayitli kisi adi, @kullaniciadi veya e-posta olabilir. Kullanici 'gonder', 'yolla', 'at', 'yaz gonder' derse send_now=true; yalnizca 'hazirla', 'taslak', 'yaz ama gonderme' derse send_now=false. Hesap bagli degilse arac bunu soyler; kullaniciya kisaca ilet.",
+  "parameters": {
+   "type": "OBJECT",
+   "properties": {
+    "platform": {
+     "type": "STRING",
+     "description": "whatsapp | telegram | instagram | tiktok | gmail | youtube"
+    },
+    "recipient": {
+     "type": "STRING",
+     "description": "Kisi adi, @kullaniciadi, e-posta adresi; youtube icin video adi veya linki"
+    },
+    "message": {
+     "type": "STRING",
+     "description": "Yazilacak mesaj / e-posta govdesi / yorum"
+    },
+    "subject": {
+     "type": "STRING",
+     "description": "Yalnizca gmail: e-posta konusu"
+    },
+    "send_now": {
+     "type": "BOOLEAN",
+     "description": "true ise gonderir, false ise yalnizca yazar"
+    }
+   },
+   "required": [
+    "platform",
+    "recipient",
+    "message"
+   ]
+  }
+ },
+ {
+  "name": "save_social_contact",
+  "description": "Bir kisinin Telegram/Instagram/TikTok kullanici adini veya Gmail e-posta adresini kalici olarak kaydeder. Kullanici 'Ahmet'in instagrami ahmet.k, kaydet' gibi bir sey derse kullan.",
+  "parameters": {
+   "type": "OBJECT",
+   "properties": {
+    "platform": {
+     "type": "STRING",
+     "description": "telegram | instagram | tiktok | gmail"
+    },
+    "display_name": {
+     "type": "STRING",
+     "description": "Kisi adi. Orn: 'Ahmet'"
+    },
+    "handle": {
+     "type": "STRING",
+     "description": "@kullaniciadi veya e-posta adresi"
+    }
+   },
+   "required": [
+    "platform",
+    "display_name",
+    "handle"
+   ]
+  }
  }
 ]

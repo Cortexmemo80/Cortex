@@ -35,7 +35,11 @@ object PromptLoader {
         "- Takvim telefon takvimine (izin verildiyse) yoksa JARVIS'in kendi yerel takvimine yazılır. " +
         "Kullanıcı sormadıkça bu ayrımı anlatma.\n" +
         "- Ekran analizi için ekran paylaşımı açık olmalı; kapalıysa analyze_screen izni kendisi ister, " +
-        "araç bunu söylerse kullanıcıya kısaca ilet.\n"
+        "araç bunu söylerse kullanıcıya kısaca ilet.\n" +
+        "- BAĞLI HESAPLAR: Kullanıcı Telegram, Instagram, TikTok, Gmail veya YouTube üzerinden birine yazmanı/göndermeni " +
+        "isterse send_social_message kullan (WhatsApp için send_whatsapp_message). Mesajı kullanıcının ağzından, " +
+        "onun üslubuyla yaz. 'Gönder/yolla/at' dediyse ekstra onay istemeden send_now=true. Kişinin kullanıcı adı " +
+        "veya e-postası söylenirse save_social_contact ile sessizce kaydet.\n"
 
     private const val FALLBACK = "Sen JARVIS'sin — Android telefonda çalışan kişisel AI asistanı. " +
         "Türkçe konuş. Kısa ve net yanıtlar ver. Araçları kullanarak görevleri tamamla, asla taklit etme."

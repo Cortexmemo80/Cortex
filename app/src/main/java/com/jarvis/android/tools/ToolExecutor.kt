@@ -52,6 +52,8 @@ class ToolExecutor(
             "analyze_screen" -> ScreenVision.analyze(a.s("query", "Ekranda ne var?"), a.s("target", "active_window"))
             "send_whatsapp_message" -> WhatsApp.send(ctx, a.s("message"), a.s("phone_number"), a.s("recipient_name"),
                 a.b("send_now"), a.s("app_target", "auto"))
+            "send_social_message" -> Social.send(ctx, a.s("platform"), a.s("recipient"), a.s("message"), a.s("subject"), a.b("send_now"))
+            "save_social_contact" -> Social.saveContact(a.s("platform"), a.s("display_name"), a.s("handle"))
             "save_whatsapp_contact" -> WhatsApp.saveContact(a.s("display_name"), a.s("phone_number"), a.s("aliases"))
             else -> "Bilinmeyen araç: $name"
         }.ifBlank { "Tamam." }
@@ -73,7 +75,7 @@ class ToolExecutor(
 
         fun shouldPlaySuccess(name: String, a: JSONObject, result: String): Boolean {
             if (name in setOf("open_app", "add_calendar_event", "add_reminder", "delete_calendar_event", "remove_calendar_event")) return true
-            if (name == "send_whatsapp_message" && a.optBoolean("send_now")) {
+            if ((name == "send_whatsapp_message" || name == "send_social_message") && a.optBoolean("send_now")) {
                 val t = result.lowercase(); return "gönderildi" in t || "gonderildi" in t
             }
             return false

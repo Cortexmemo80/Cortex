@@ -47,13 +47,94 @@ class SettingsActivity : AppCompatActivity() {
 
         private val CATS = listOf(
             Cat("general", "🎛", "Ses, Hava Durumu & Takvim", "Konuşma sesi, hava konumu, takvim seçimi"),
-            Cat("perms", "🔐", "İzinler", "Mikrofon, kamera, takvim, rehber, ekran paylaşımı…"),
+            Cat("perms", "🔐", "İzinler", "Tek dokunuşla tüm izinleri ver"),
+            Cat("accounts", "🔗", "Hesapları bağla", "TikTok, Instagram, YouTube, WhatsApp, Telegram, Gmail"),
             Cat("memory", "🧠", "Hafıza & Günlük", "JARVIS'in hatırladıkları ve geçmiş"),
             Cat("jarvis", "⏻", "JARVIS", "Yeniden bağlan, kapat, kullanım ipuçları"),
         )
     }
 
-    private val permLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
+    private val permLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        refresh()
+        if (flowActive) continueFlow()
+    }
+
+    // ── Tek dugmeyle tum izinler ──────────────────────────────────────────
+    private var flowActive = false
+    private var awaitingSpecial = false
+    private val attempted = mutableSetOf<String>()
+    private var permsDesc: TextView? = null
+
+    private fun g(p: String) = ContextCompat.checkSelfPermission(this, p) == PackageManager.PERMISSION_GRANTED
+
+    private fun runtimePerms(): List<String> {
+        val l = mutableListOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA,
+            Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR, Manifest.permission.READ_CONTACTS)
+        if (Build.VERSION.SDK_INT >= 33) l.add(Manifest.permission.POST_NOTIFICATIONS)
+        return l
+    }
+
+    private fun usageGranted(): Boolean = try {
+        val ops = getSystemService(android.app.AppOpsManager::class.java)
+        val mode = if (Build.VERSION.SDK_INT >= 29)
+            ops.unsafeCheckOpNoThrow(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), packageName)
+        else @Suppress("DEPRECATION") ops.checkOpNoThrow(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), packageName)
+        mode == android.app.AppOpsManager.MODE_ALLOWED
+    } catch (_: Exception) { false }
+
+    private data class Special(val name: String, val hint: String, val granted: () -> Boolean, val open: () -> Unit)
+
+    private fun specials(): List<Special> {
+        val l = mutableListOf(
+            Special("overlay", "\"JARVIS\" için izni aç, sonra geri dön", { Settings.canDrawOverlays(this) }) {
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            },
+            Special("accessibility", "Yüklü uygulamalar > \"JARVIS — Bağlı hesaplarda benim yerime yaz\" > Aç, sonra geri dön",
+                { WhatsAppAccessibilityService.isRunning }) {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            },
+            Special("usage", "Listeden JARVIS'i bul ve izin ver, sonra geri dön", { usageGranted() }) {
+                startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+            },
+        )
+        if (Build.VERSION.SDK_INT >= 31) l.add(Special("alarm", "İzni aç, sonra geri dön",
+            { getSystemService(AlarmManager::class.java).canScheduleExactAlarms() }) {
+            startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
+        })
+        l.add(Special("battery", "\"İzin ver\" de", { getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName) }) {
+            @Suppress("BatteryLife")
+            startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+        })
+        return l
+    }
+
+    private fun startPermFlow() {
+        flowActive = true
+        attempted.clear()
+        val missing = runtimePerms().filter { !g(it) }
+        if (missing.isNotEmpty()) permLauncher.launch(missing.toTypedArray()) else continueFlow()
+    }
+
+    private fun continueFlow() {
+        val next = specials().firstOrNull { !it.granted() && it.name !in attempted }
+        if (next == null) {
+            flowActive = false
+            refresh()
+            val (ok, total) = permCount()
+            Toast.makeText(this, if (ok == total) "Tüm izinler tamam ✓" else "$ok/$total izin verildi", Toast.LENGTH_LONG).show()
+            return
+        }
+        attempted.add(next.name)
+        awaitingSpecial = true
+        Toast.makeText(this, next.hint, Toast.LENGTH_LONG).show()
+        try { next.open() } catch (_: Exception) { awaitingSpecial = false; continueFlow() }
+    }
+
+    private fun permCount(): Pair<Int, Int> {
+        val rt = runtimePerms()
+        val sp = specials()
+        return (rt.count { g(it) } + sp.count { it.granted() }) to (rt.size + sp.size)
+    }
     private val projectionLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode == android.app.Activity.RESULT_OK && r.data != null) {
             JarvisService.send(this, JarvisService.ACTION_SCREEN_START) {
@@ -63,7 +144,6 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    private var permStatus: TextView? = null
     private lateinit var col: LinearLayout
     private var pad = 0
 
@@ -82,7 +162,7 @@ class SettingsActivity : AppCompatActivity() {
 
         when (intent.getStringExtra(EXTRA_CAT)) {
             "general" -> pageGeneral()
-            "perms" -> pagePerms()
+            "accounts" -> pageAccounts()
             "memory" -> pageMemory()
             "jarvis" -> pageJarvis()
             else -> pageRoot()
@@ -126,13 +206,16 @@ class SettingsActivity : AppCompatActivity() {
                 setPadding(pad, pad * 3 / 4, pad, pad * 3 / 4)
                 isClickable = true
                 setOnClickListener {
-                    startActivity(Intent(this@SettingsActivity, SettingsActivity::class.java).putExtra(EXTRA_CAT, c.id))
+                    if (c.id == "perms") startPermFlow()
+                    else startActivity(Intent(this@SettingsActivity, SettingsActivity::class.java).putExtra(EXTRA_CAT, c.id))
                 }
             }
             card.addView(V.text(this, c.icon, 20f, Theme.PRI).apply { setPadding(0, 0, pad, 0) })
             val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             texts.addView(V.text(this, c.title, 14f, Theme.TEXT, true))
-            texts.addView(V.text(this, c.desc, 10f, Theme.SUB))
+            val desc = V.text(this, c.desc, 10f, Theme.SUB)
+            if (c.id == "perms") permsDesc = desc
+            texts.addView(desc)
             card.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
             card.addView(V.text(this, "›", 20f, Theme.SUB))
             add(card)
@@ -173,50 +256,80 @@ class SettingsActivity : AppCompatActivity() {
         })
     }
 
-    private fun pagePerms() {
-        title("🔐", "İzinler")
-        permStatus = V.text(this, "", 11f, Theme.TEXT)
-        col.addView(permStatus)
-        add(V.button(this, "🎙📷 Mikrofon, kamera, bildirim") {
-            val l = mutableListOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA)
-            if (Build.VERSION.SDK_INT >= 33) l.add(Manifest.permission.POST_NOTIFICATIONS)
-            permLauncher.launch(l.toTypedArray())
-        })
-        add(V.button(this, "📅👥 Takvim ve rehber (telefon takvimi, WhatsApp kişi arama)") {
-            permLauncher.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR,
-                Manifest.permission.READ_CONTACTS))
-        })
-        val screenBtn = V.button(this, "🖥 Ekran paylaşımı (\"ekranda ne var?\" için)") {
-            if (JarvisBus.screenShareActive.value) JarvisService.send(this, JarvisService.ACTION_SCREEN_STOP)
-            else projectionLauncher.launch(getSystemService(android.media.projection.MediaProjectionManager::class.java)
-                .createScreenCaptureIntent())
+    private fun pageAccounts() {
+        title("🔗", "Hesapları bağla")
+        col.addView(V.text(this,
+            "JARVIS bağladığın uygulamalarda senin yerine mesaj yazar ve gönderir. Şifre istemez, hiçbir " +
+            "giriş bilgisini saklamaz: telefondaki uygulamayı (senin oturumunla) kullanır.\n" +
+            "Örnek: \"Ahmet'e Instagram'dan 'akşam görüşelim' yaz gönder\", \"Ayşe'ye mail at: rapor hazır\".",
+            11f, Theme.SUB))
+        accountRows.clear()
+        for (pl in com.jarvis.android.tools.Social.PLATFORMS) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                background = V.box(context, Theme.PANEL, Theme.DIM, 6f)
+                setPadding(pad, pad * 3 / 4, pad / 2, pad * 3 / 4)
+            }
+            row.addView(V.text(this, pl.icon, 20f, Theme.PRI).apply { setPadding(0, 0, pad, 0) })
+            val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            texts.addView(V.text(this, pl.name, 14f, Theme.TEXT, true))
+            val st = V.text(this, "", 10f, Theme.SUB)
+            texts.addView(st)
+            row.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+            val btn = V.button(this, "") { onAccountTap(pl) }
+            row.addView(btn)
+            add(row)
+            accountRows.add(Triple(pl, st, btn))
         }
-        add(screenBtn)
-        add(V.button(this, "🪟 Diğer uygulamaların üzerinde göster (arka plandan uygulama açabilmek için)") {
-            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-        })
-        add(V.button(this, "♿ Erişilebilirlik: WhatsApp otomatik gönderim") {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        })
-        add(V.button(this, "📊 Kullanım erişimi (ekran analizinde açık uygulamanın adı)") {
-            startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-        })
-        if (Build.VERSION.SDK_INT >= 31) add(V.button(this, "⏰ Tam zamanlı alarm (anımsatıcılar dakikasında çalsın)") {
-            startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
-        })
-        add(V.button(this, "🔋 Pil optimizasyonunu kapat (arka planda kopmasın)") {
-            @Suppress("BatteryLife")
-            startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
-        })
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                JarvisBus.screenShareActive.collect { on ->
-                    V.setActive(screenBtn, on)
-                    screenBtn.text = if (on) "🖥 Ekran paylaşımı AÇIK — durdurmak için dokun" else "🖥 Ekran paylaşımı (\"ekranda ne var?\" için)"
-                    refresh()
+        col.addView(V.text(this, "\nYazma/gönderme için 🔐 İzinler'deki Erişilebilirlik izni gerekir. " +
+            "Uygulamaların arayüzü değişirse otomatik gönderim başarısız olabilir; o zaman JARVIS mesajı panoya " +
+            "kopyalar, yapıştırıp gönderirsin.", 10f, Theme.SUB))
+        refreshAccounts()
+    }
+
+    private val accountRows = mutableListOf<Triple<com.jarvis.android.tools.Social.Platform, TextView, android.widget.Button>>()
+
+    private fun refreshAccounts() {
+        for ((pl, st, btn) in accountRows) {
+            val pkg = com.jarvis.android.tools.Social.installedPackage(this, pl)
+            val linked = com.jarvis.android.tools.Social.isLinked(pl)
+            when {
+                pkg == null -> { st.text = "Yüklü değil · ${pl.what}"; btn.text = "YÜKLE"; V.setActive(btn, false) }
+                linked -> {
+                    st.text = "✓ Bağlı · ${pl.what}" + if (!WhatsAppAccessibilityService.isRunning) " · Erişilebilirlik kapalı!" else ""
+                    btn.text = "KALDIR"; V.setActive(btn, true, Theme.GREEN)
                 }
+                else -> { st.text = "Bağlı değil · ${pl.what}"; btn.text = "BAĞLA"; V.setActive(btn, false) }
             }
         }
+    }
+
+    private fun onAccountTap(pl: com.jarvis.android.tools.Social.Platform) {
+        val social = com.jarvis.android.tools.Social
+        val pkg = social.installedPackage(this, pl)
+        if (pkg == null) {
+            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${pl.packages.first()}"))) }
+            catch (_: Exception) { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${pl.packages.first()}"))) }
+            return
+        }
+        if (social.isLinked(pl)) {
+            social.setLinked(pl, false); refreshAccounts()
+            Toast.makeText(this, "${pl.name} bağlantısı kaldırıldı", Toast.LENGTH_SHORT).show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("${pl.icon} ${pl.name} bağla")
+            .setMessage("JARVIS, ${pl.name} uygulamasında senin yerine yazabilecek ve gönderebilecek.\n\n" +
+                "1) ${pl.name} açılacak — hesabına giriş yapılı olduğundan emin ol.\n" +
+                (if (!WhatsAppAccessibilityService.isRunning) "2) Sonra 🔐 İzinler'e dokunup Erişilebilirlik iznini ver.\n" else "") +
+                "\nŞifren istenmez ve saklanmaz.")
+            .setPositiveButton("Bağla") { _, _ ->
+                social.setLinked(pl, true)
+                refreshAccounts()
+                packageManager.getLaunchIntentForPackage(pkg)?.let { startActivity(it) }
+            }
+            .setNegativeButton("Vazgeç", null)
+            .show()
     }
 
     private fun pageMemory() {
@@ -238,6 +351,13 @@ class SettingsActivity : AppCompatActivity() {
     private fun pageJarvis() {
         title("⏻", "JARVIS")
         add(V.button(this, "⟳ Yeniden bağlan") { JarvisService.send(this, JarvisService.ACTION_RECONNECT) })
+        add(V.button(this, "🖥 Ekran paylaşımını başlat / durdur") {
+            if (JarvisBus.screenShareActive.value) {
+                JarvisService.send(this, JarvisService.ACTION_SCREEN_STOP)
+                Toast.makeText(this, "Ekran paylaşımı durduruldu", Toast.LENGTH_SHORT).show()
+            } else projectionLauncher.launch(getSystemService(android.media.projection.MediaProjectionManager::class.java)
+                .createScreenCaptureIntent())
+        })
         add(V.button(this, "⏻ JARVIS'i tamamen kapat") {
             JarvisService.send(this, JarvisService.ACTION_STOP); finishAffinity()
         }.apply { setTextColor(Theme.RED) })
@@ -254,25 +374,18 @@ class SettingsActivity : AppCompatActivity() {
         col.addView(V.text(this, "\n${JarvisApp.STAMP}", 10f, Theme.SUB))
     }
 
-    override fun onResume() { super.onResume(); refresh() }
+    override fun onResume() {
+        super.onResume()
+        refresh()
+        if (flowActive && awaitingSpecial) { awaitingSpecial = false; continueFlow() }
+    }
 
     private fun refresh() {
-        val ps = permStatus ?: return
-        fun g(p: String) = ContextCompat.checkSelfPermission(this, p) == PackageManager.PERMISSION_GRANTED
-        fun m(ok: Boolean) = if (ok) "✓" else "✗"
-        val pm = getSystemService(PowerManager::class.java)
-        val exact = if (Build.VERSION.SDK_INT >= 31) getSystemService(AlarmManager::class.java).canScheduleExactAlarms() else true
-        ps.text = listOf(
-            "${m(g(Manifest.permission.RECORD_AUDIO))} Mikrofon",
-            "${m(g(Manifest.permission.CAMERA))} Kamera",
-            "${m(Build.VERSION.SDK_INT < 33 || g(Manifest.permission.POST_NOTIFICATIONS))} Bildirim",
-            "${m(g(Manifest.permission.READ_CALENDAR) && g(Manifest.permission.WRITE_CALENDAR))} Takvim",
-            "${m(g(Manifest.permission.READ_CONTACTS))} Rehber",
-            "${m(JarvisBus.screenShareActive.value)} Ekran paylaşımı",
-            "${m(Settings.canDrawOverlays(this))} Diğer uygulamaların üzerinde",
-            "${m(WhatsAppAccessibilityService.isRunning)} Erişilebilirlik (WhatsApp gönder)",
-            "${m(exact)} Tam zamanlı alarm",
-            "${m(pm.isIgnoringBatteryOptimizations(packageName))} Pil optimizasyonu kapalı",
-        ).joinToString("\n")
+        permsDesc?.let { d ->
+            val (ok, total) = permCount()
+            d.text = if (ok == total) "✓ Tüm izinler verildi ($ok/$total)" else "$ok/$total izin verildi — hepsini vermek için dokun"
+            d.setTextColor(if (ok == total) Theme.GREEN else Theme.SUB)
+        }
+        if (accountRows.isNotEmpty()) refreshAccounts()
     }
 }

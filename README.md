@@ -2,7 +2,7 @@
 
 Windows JARVIS V3'ün (Gemini Live sesli asistan) **yerel Android uygulaması**.
 Bilgisayar gerekmez: telefon doğrudan Gemini'ye bağlanır, mikrofonla dinler,
-hoparlörden konuşur ve aynı 19 aracı telefonda çalıştırır.
+hoparlörden konuşur ve aynı 19 aracı telefonda çalıştırır (+ bağlı hesaplar için 2 yeni araç).
 
 ## Kurulum (en kolay yol)
 
@@ -41,20 +41,32 @@ biçimi ve JARVIS'in verdiği yanıt metinleri masaüstüyle **aynıdır**.
 | `play_media` | Spotify / YouTube | Spotify, YouTube Music, Apple Music ("ara ve çal") veya YouTube |
 | `control_media` | Medya tuşları | Medya tuşları (hangi uygulama çalıyorsa ona gider) |
 | `toggle_webcam` | Webcam | Ön/arka kamera (⟲ ile değiştir), canlı önizleme |
-| `analyze_screen` | Aktif pencere | Telefon ekranı (paylaşım kapalıysa JARVIS izin ister; ⚙ > İzinler'den de açılır) + Gemini vision |
+| `analyze_screen` | Aktif pencere | Telefon ekranı (paylaşım kapalıysa JARVIS izin ister; ⚙ > JARVIS'ten de açılır) + Gemini vision |
 | `shell_run` | PowerShell | Android `sh` (aynı güvenlik filtreleri) |
 | `send_whatsapp_message` | WhatsApp Desktop/Web | WhatsApp / WhatsApp Business / Web |
 | `save_whatsapp_contact`, `save_memory`, `delete_memory` | JSON | JSON (aynı biçim) |
 | `get_youtube_channel_report` | YouTube Data API | YouTube Data API (aynı) |
+| `send_social_message`, `save_social_contact` | — | **Yeni:** bağlı hesaplarda (WhatsApp, Telegram, Instagram, TikTok, Gmail, YouTube) senin yerine yazar/gönderir |
 
 Arayüz: aynı turkuaz HUD. Ana ekranda yalnızca durum renkli orb (yeşil
 dinliyor, mavi konuşuyor, sarı düşünüyor, kırmızı hata) ve hemen altında durum
 yazısı var. Küreye **dokun** = mikrofonu sustur/aç, **uzun bas** = duraklat/devam.
 **Durum yazısına dokun** = yazılı komut. Kamera sesle açılır/kapanır, önizlemeye
 dokununca ön/arka değişir. Ayarlar kategorilere ayrılmıştır: Ses, Hava Durumu & Takvim; İzinler;
-Hafıza & Günlük; JARVIS. (YouTube kanal raporu ayarı uygulamada gösterilmez.) Fiziksel klavyede F4/F5/F6 kısayolları da çalışır.
+Hesapları bağla; Hafıza & Günlük; JARVIS. (YouTube kanal raporu ayarı uygulamada gösterilmez.) Fiziksel klavyede F4/F5/F6 kısayolları da çalışır.
 JARVIS başka uygulamadayken ve ekran kapalıyken de dinler; bildirimden
 susturulabilir, duraklatılabilir veya kapatılabilir.
+
+**🔐 İzinler** tek düğmedir: dokununca önce tüm çalışma zamanı izinleri
+(mikrofon, kamera, bildirim, takvim, rehber) tek seferde istenir, ardından eksik
+özel izinlerin (üstte gösterme, Erişilebilirlik, kullanım erişimi, tam zamanlı
+alarm, pil optimizasyonu) ayar sayfaları sırayla açılır. Kartta "x/N izin" görünür.
+
+**🔗 Hesapları bağla**: TikTok, Instagram, YouTube, WhatsApp, Telegram, Gmail.
+Şifre istenmez/saklanmaz; JARVIS telefondaki uygulamayı senin oturumunla açar,
+mesajı yazar ve Erişilebilirlik servisiyle gönderir. Uygulama arayüzü değişirse
+gönderim başarısız olabilir; mesaj her durumda panoya kopyalanır. TikTok ve
+YouTube (yorum) akışları deneyseldir.
 
 Varsayılan asistan yapmak için: Ayarlar → Uygulamalar → Varsayılan
 uygulamalar → Dijital asistan → JARVIS.

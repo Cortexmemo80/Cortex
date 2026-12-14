@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">JARVIS</string>
-    <string name="accessibility_label">JARVIS — WhatsApp otomatik gönderim</string>
-    <string name="accessibility_desc">JARVIS\'e sesli olarak \"gönder\" dediğinde, hazırladığı WhatsApp mesajındaki Gönder düğmesine senin yerine basar. Yalnızca JARVIS bir mesaj gönderdiği birkaç saniye boyunca ve yalnızca WhatsApp içinde çalışır; başka hiçbir şeyi okumaz veya saklamaz.</string>
+    <string name="accessibility_label">JARVIS — Bağlı hesaplarda benim yerime yaz</string>
+    <string name="accessibility_desc">JARVIS\'e sesli olarak bir mesaj göndermesini söylediğinde, bağladığın uygulamada (WhatsApp, Telegram, Instagram, TikTok, Gmail, YouTube) mesajı senin yerine yazar ve Gönder\'e basar. Yalnızca JARVIS bir mesaj gönderirken birkaç saniye ve yalnızca bu uygulamaların içinde çalışır; başka hiçbir şeyi okumaz veya saklamaz. Şifre istemez, hiçbir şeyi internete göndermez.</string>
 </resources>
