@@ -36,7 +36,6 @@ object Account {
         OkHttpClient.Builder().connectTimeout(12, TimeUnit.SECONDS).readTimeout(25, TimeUnit.SECONDS).build()
     }
     private val worker by lazy { HandlerThread("jarvis-account").apply { start() }.let { Handler(it.looper) } }
-    private val pushTask = Runnable { push() }
 
     private val _user = MutableStateFlow<User?>(null)
     val user: StateFlow<User?> get() = _user
@@ -48,6 +47,9 @@ object Account {
         if (token().isNotBlank() && email.isNotBlank()) _user.value = User(email, AppConfig.get("account_name"))
         _syncStatus.value = AppConfig.get("account_last_sync").let { if (it.isBlank()) "" else "Son eşitleme: $it" }
         MemoryManager.onChange = { schedulePush() }
+        JarvisBus.onLogChange = { schedulePush() }
+        // Acilista: diger cihazlardaki hafiza/gunluk gelsin, buradakiler gitsin
+        if (isLoggedIn()) worker.post { syncNow() }
     }
 
     fun isLoggedIn() = _user.value != null
@@ -221,7 +223,8 @@ object Account {
     private fun localItems(): JSONObject {
         val settings = JSONObject().apply { SYNC_SETTINGS.forEach { put(it, AppConfig.get(it)) } }
         val linked = JSONObject().apply { SOCIAL_IDS.forEach { put(it, AppConfig.get("linked_$it") == "1") } }
-        return JSONObject().put("memory", MemoryManager.load()).put("settings", settings).put("linked_accounts", linked)
+        return JSONObject().put("memory", MemoryManager.load()).put("settings", settings)
+            .put("linked_accounts", linked).put("logs", JarvisBus.logsSnapshot())
     }
 
     /**
@@ -235,6 +238,7 @@ object Account {
             _syncStatus.value = "Eşitleniyor…"
             val items = call("pull").optJSONObject("items") ?: JSONObject()
             items.optJSONObject("memory")?.let { if (it.length() > 0) mergeMemory(it) }
+            items.optJSONObject("logs")?.let { JarvisBus.mergeLogs(it) }
             if (fromLogin) items.optJSONObject("settings")?.let { s ->
                 val upd = mutableMapOf<String, String?>()
                 // Sunucudaki ayar yalnizca telefonda varsayilan duruyorsa uygulanir
@@ -273,10 +277,16 @@ object Account {
         }
     }
 
-    /** Degisiklikleri 3 sn biriktirip arka planda gonderir. */
+    @Volatile private var pushPending = false
+    private val throttledPush = Runnable { pushPending = false; push() }
+
+    /**
+     * Degisiklikleri biriktirip arka planda gonderir: en gec 5 sn icinde.
+     * (Konusma surerken gunluk surekli degistigi icin her satirda istek atilmaz.)
+     */
     fun schedulePush() {
-        if (!isLoggedIn()) return
-        worker.removeCallbacks(pushTask)
-        worker.postDelayed(pushTask, 3000)
+        if (!isLoggedIn() || pushPending) return
+        pushPending = true
+        worker.postDelayed(throttledPush, 5000)
     }
 }

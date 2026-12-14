@@ -69,8 +69,8 @@ gönderim başarısız olabilir; mesaj her durumda panoya kopyalanır. TikTok ve
 YouTube (yorum) akışları deneyseldir.
 
 **👤 JARVIS Hesabı** (Ayarlar başlığının hemen altında): Giriş yap / Kayıt ol.
-Giriş yapınca hafıza (kayıtlı kişiler dahil), genel ayarlar ve bağlı hesap
-listesi MySQL'de saklanır ve tüm cihazlarda eşitlenir; değişiklikler birkaç
+Giriş yapınca hafıza (kayıtlı kişiler dahil), günlük (son 300 satır; artık
+telefonda da kalıcı), genel ayarlar ve bağlı hesap listesi MySQL'de saklanır ve tüm cihazlarda eşitlenir; değişiklikler birkaç
 saniye içinde otomatik gönderilir. Gemini API anahtarı asla gönderilmez.
 
 Varsayılan asistan yapmak için: Ayarlar → Uygulamalar → Varsayılan
@@ -141,5 +141,5 @@ değil oturum anahtarı tutulur, veritabanında anahtarın yalnızca SHA-256 öz
 vardır; 15 dakikada 10 hatalı denemeden sonra giriş geçici olarak kilitlenir.
 
 API (`POST api.php`, JSON): `register`, `login`, `me`, `logout`, `push`,
-`pull`, `delete_account`, `recovery_new`, `reset_request`, `reset_password`. Eşitlenen anahtarlar: `memory`, `settings`,
+`pull`, `delete_account`, `recovery_new`, `reset_request`, `reset_password`. Eşitlenen anahtarlar: `memory`, `logs`, `settings`,
 `linked_accounts`.

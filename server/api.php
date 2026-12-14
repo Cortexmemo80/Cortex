@@ -13,7 +13,7 @@ error_reporting(0);
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 
-const ALLOWED_KEYS = ['memory', 'settings', 'linked_accounts'];
+const ALLOWED_KEYS = ['memory', 'settings', 'linked_accounts', 'logs'];
 const MAX_DATA_BYTES = 2_000_000;
 
 function out(array $data, int $code = 200): void {

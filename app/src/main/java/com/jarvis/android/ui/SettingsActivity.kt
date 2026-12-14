@@ -266,7 +266,7 @@ class SettingsActivity : AppCompatActivity() {
             texts.addView(st)
         } else {
             texts.addView(V.text(this, "JARVIS Hesabı", 16f, Theme.YOU, true))
-            texts.addView(V.text(this, "Giriş yap; hafızan, kişilerin ve ayarların\ntüm cihazlarında eşitlensin.", 10f, Theme.SUB))
+            texts.addView(V.text(this, "Giriş yap; hafızan, günlüğün, kişilerin ve\nayarların hesabına kaydedilsin.", 10f, Theme.SUB))
         }
         top.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
         card.addView(top)
@@ -697,6 +697,11 @@ class SettingsActivity : AppCompatActivity() {
         })
         col.addView(V.text(this, "\nBir bilgiyi unutturmak için JARVIS'e söylemen yeterli: \"bunu hafızandan sil\".",
             10f, Theme.SUB))
+        val u = Account.user.value
+        col.addView(V.text(this,
+            if (u != null) "\n☁ Hafıza ve günlük ${u.email} hesabına otomatik kaydediliyor. ${Account.syncStatus.value}"
+            else "\n☁ Giriş yaparsan hafıza ve günlük hesabına kaydedilir, tüm cihazlarında eşitlenir.",
+            10f, if (u != null) Theme.GREEN else Theme.SUB))
     }
 
     private fun pageJarvis() {

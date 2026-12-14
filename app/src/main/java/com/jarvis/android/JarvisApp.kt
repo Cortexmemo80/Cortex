@@ -28,6 +28,7 @@ class JarvisApp : Application() {
         super.onCreate()
         AppConfig.init(this)
         MemoryManager.init(this)
+        com.jarvis.android.core.JarvisBus.initLogs(this)
         com.jarvis.android.core.Account.init()
         com.jarvis.android.tools.ScreenShareRequest.appCtx = this
         val nm = getSystemService(NotificationManager::class.java)
