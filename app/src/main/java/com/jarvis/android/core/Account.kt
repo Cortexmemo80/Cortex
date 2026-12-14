@@ -64,18 +64,58 @@ object Account {
         return u
     }
 
+    private const val UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
+
+    private fun post(url: String, body: JSONObject, auth: Boolean): Pair<Int, String> {
+        val rb = Request.Builder().url(url)
+            .header("User-Agent", UA)
+            .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+        if (auth && token().isNotBlank()) rb.header("Authorization", "Bearer ${token()}")
+        val cookie = AppConfig.get("account_cookie")
+        if (cookie.isNotBlank()) rb.header("Cookie", cookie)
+        http.newCall(rb.build()).execute().use { r -> return r.code to (r.body?.string() ?: "") }
+    }
+
+    /**
+     * Ucretsiz hostinglerin (InfinityFree vb.) "tarayici kontrolu": JSON yerine
+     * aes.js'li bir sayfa doner ve __test cerezini JavaScript ile hesaplatir.
+     * Ayni hesap burada yapilir (AES-128-CBC, anahtar a, iv b, sifreli c).
+     */
+    private fun solveChallenge(html: String): String? {
+        if (!html.contains("toNumbers") || !html.contains("slowAES")) return null
+        val nums = Regex("toNumbers\\(\"([0-9a-fA-F]+)\"\\)").findAll(html).map { it.groupValues[1] }.toList()
+        if (nums.size < 3) return null
+        fun hex(s: String) = ByteArray(s.length / 2) { s.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
+        return try {
+            val c = javax.crypto.Cipher.getInstance("AES/CBC/NoPadding")
+            c.init(javax.crypto.Cipher.DECRYPT_MODE, javax.crypto.spec.SecretKeySpec(hex(nums[0]), "AES"),
+                javax.crypto.spec.IvParameterSpec(hex(nums[1])))
+            val name = Regex("document\\.cookie\\s*=\\s*\"([A-Za-z0-9_]+)=").find(html)?.groupValues?.get(1) ?: "__test"
+            "$name=" + c.doFinal(hex(nums[2])).joinToString("") { "%02x".format(it) }
+        } catch (_: Exception) { null }
+    }
+
     private fun call(action: String, body: JSONObject = JSONObject(), auth: Boolean = true): JSONObject {
         val url = serverUrl()
         if (url.isBlank()) throw IllegalStateException("Sunucu adresi girilmemiş")
         if (!url.startsWith("https://")) throw IllegalStateException("Sunucu adresi https:// ile başlamalı")
         body.put("action", action)
-        val rb = Request.Builder().url(url)
-            .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
-        if (auth && token().isNotBlank()) rb.header("Authorization", "Bearer ${token()}")
-        http.newCall(rb.build()).execute().use { r ->
-            val text = r.body?.string() ?: ""
+        // Bazi hostingler Authorization basligini PHP'ye iletmez: anahtar govdede de gider
+        if (auth && token().isNotBlank()) body.put("token", token())
+        var (code, text) = post(url, body, auth)
+        if (!text.trimStart().startsWith("{")) {
+            val cookie = solveChallenge(text)
+            if (cookie != null) {
+                AppConfig.set(mapOf("account_cookie" to cookie))
+                val again = post(url, body, auth); code = again.first; text = again.second
+            }
+        }
+        run {
+            val r = object { val code = code }
             val js = try { JSONObject(text) } catch (_: Exception) {
-                throw IllegalStateException("Sunucu geçersiz yanıt verdi (HTTP ${r.code})")
+                throw IllegalStateException(
+                    if (text.contains("aes.js") || text.contains("slowAES")) "Hosting tarayıcı kontrolü geçilemedi"
+                    else "Sunucu geçersiz yanıt verdi (HTTP $code)")
             }
             if (r.code == 401 && auth && action != "login") clearLocal()
             if (!js.optBoolean("ok")) throw IllegalStateException(js.optString("error", "HTTP ${r.code}"))

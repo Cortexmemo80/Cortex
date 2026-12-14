@@ -45,6 +45,11 @@ $action = (string)($in['action'] ?? '');
 $ip = substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
 
 function bearer(): string {
+    global $in;
+    // Bazi ucretsiz hostingler Authorization basligini siler: govdedeki token da kabul edilir
+    if (is_array($in) && isset($in['token']) && preg_match('/^[a-f0-9]{64}$/i', (string)$in['token'])) {
+        return strtolower((string)$in['token']);
+    }
     $h = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
     if ($h === '' && function_exists('getallheaders')) {
         foreach (getallheaders() as $k => $v) if (strcasecmp($k, 'Authorization') === 0) $h = $v;
