@@ -53,7 +53,11 @@ object Account {
     fun isLoggedIn() = _user.value != null
     private fun token() = AppConfig.get("account_token")
 
-    fun serverUrl(): String = AppConfig.get("account_server").ifBlank { BuildConfig.ACCOUNT_SERVER_URL }
+    /** Uygulamaya gomulu sunucu varsa her zaman o kullanilir (giris ekraninda sunucu alani gosterilmez). */
+    val hasEmbeddedServer: Boolean get() = BuildConfig.ACCOUNT_SERVER_URL.isNotBlank()
+
+    fun serverUrl(): String =
+        if (hasEmbeddedServer) BuildConfig.ACCOUNT_SERVER_URL else AppConfig.get("account_server")
 
     /** Kullanicinin girdigi adresi duzeltir: sema yoksa https, sonunda api.php yoksa ekler. */
     fun normalizeServer(input: String): String {

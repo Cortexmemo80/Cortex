@@ -419,6 +419,8 @@ class SettingsActivity : AppCompatActivity() {
             serverToggle.text = if (host.isBlank()) "⚙ Sunucu ayarla" else "🔒 Sunucu: $host  ·  değiştir"
         }
         serverBox.visibility = if (Account.serverUrl().isBlank()) View.VISIBLE else View.GONE
+        // Sunucu uygulamaya gomuluyse giris ekraninda sunucu/API ile ilgili hicbir sey gosterilmez
+        if (Account.hasEmbeddedServer) { serverBox.visibility = View.GONE; serverToggle.visibility = View.GONE }
         serverToggle.setOnClickListener {
             serverBox.visibility = if (serverBox.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
@@ -428,7 +430,7 @@ class SettingsActivity : AppCompatActivity() {
 
         col.addView(V.text(this,
             "🔒 Şifren telefonda saklanmaz, sunucuda yalnızca şifrelenmiş özeti tutulur. Bağlantı HTTPS ile " +
-            "şifrelenir. Gemini API anahtarın hiçbir zaman sunucuya gönderilmez.", 10f, Theme.SUB).apply {
+            "şifrelenir.", 10f, Theme.SUB).apply {
             gravity = Gravity.CENTER; setPadding(0, pad, 0, 0)
         }, LinearLayout.LayoutParams(-1, -2))
 
@@ -455,8 +457,8 @@ class SettingsActivity : AppCompatActivity() {
             val e = email.text.toString().trim()
             val p1 = pass.text.toString()
             when {
-                server.isBlank() -> { serverBox.visibility = View.VISIBLE; return@setOnClickListener showErr("Sunucu adresini gir.") }
-                !server.startsWith("https://") -> { serverBox.visibility = View.VISIBLE; return@setOnClickListener showErr("Sunucu adresi https:// ile başlamalı.") }
+                server.isBlank() -> { if (!Account.hasEmbeddedServer) serverBox.visibility = View.VISIBLE; return@setOnClickListener showErr("Sunucu adresini gir.") }
+                !server.startsWith("https://") -> { if (!Account.hasEmbeddedServer) serverBox.visibility = View.VISIBLE; return@setOnClickListener showErr("Sunucu adresi https:// ile başlamalı.") }
                 !android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches() -> return@setOnClickListener showErr("Geçerli bir e-posta gir.")
                 p1.length < 8 -> return@setOnClickListener showErr("Şifre en az 8 karakter olmalı.")
                 register && name.text.isBlank() -> return@setOnClickListener showErr("Adını gir.")
