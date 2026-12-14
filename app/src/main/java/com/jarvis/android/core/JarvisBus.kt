@@ -52,5 +52,7 @@ object JarvisBus {
         _logs.value = list
     }
 
+    fun clearLogs() { _logs.value = emptyList() }
+
     fun emit(event: String) { _events.tryEmit(event) }
 }

@@ -141,6 +141,14 @@ class SettingsActivity : AppCompatActivity() {
             androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Hafıza").setMessage(t).setPositiveButton("Tamam", null).show()
         }, gap())
 
+        section("GÜNLÜK")
+        col.addView(V.button(this, "📜 Günlüğü göster") {
+            val t = JarvisBus.logs.value.takeLast(60).joinToString("\n\n") { it.text }.ifEmpty { "Günlük boş." }
+            androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Günlük").setMessage(t)
+                .setPositiveButton("Tamam", null)
+                .setNeutralButton("Temizle") { _, _ -> JarvisBus.clearLogs() }.show()
+        }, gap())
+
         section("JARVIS")
         col.addView(V.button(this, "⟳ Yeniden bağlan") { JarvisService.send(this, JarvisService.ACTION_RECONNECT) }, gap())
         col.addView(V.button(this, "⏻ JARVIS'i tamamen kapat") {

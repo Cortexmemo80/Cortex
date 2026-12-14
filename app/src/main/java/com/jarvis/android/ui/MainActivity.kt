@@ -121,7 +121,7 @@ class MainActivity : AppCompatActivity() {
 
         // ── Orb + durum
         orb = OrbView(this)
-        col.addView(orb, LinearLayout.LayoutParams(-1, 0, 1.1f))
+        col.addView(orb, LinearLayout.LayoutParams(-1, 0, 1f))
         status = V.text(this, "BAĞLANIYOR…", 13f, Theme.RED, true).apply { gravity = Gravity.CENTER; letterSpacing = 0.15f }
         col.addView(status, LinearLayout.LayoutParams(-1, -2))
 
@@ -129,7 +129,8 @@ class MainActivity : AppCompatActivity() {
         logScroll = ScrollView(this).apply { background = V.box(context, android.graphics.Color.parseColor("#030e0e"), Theme.DIM) }
         logView = V.text(this, "", 12f, Theme.TEXT).apply { setPadding(p, p / 2, p, p / 2); setTextIsSelectable(true) }
         logScroll.addView(logView)
-        col.addView(logScroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { setMargins(p, p / 2, p, p / 2) })
+        // Gunluk ana ekranda gosterilmiyor (Ayarlar > Gunlugu goster); orb alani buyur
+        col.addView(View(this), LinearLayout.LayoutParams(-1, p))
 
         // ── Kontroller
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -216,8 +217,7 @@ class MainActivity : AppCompatActivity() {
                 } }
                 launch { JarvisBus.connected.collect { badge.text = if (it) "● CANLI" else "○ ÇEVRİMDIŞI" } }
                 launch { JarvisBus.level.collect { orb.level = it } }
-                launch { JarvisBus.logs.collect { renderLog(it) } }
-                launch { JarvisBus.muted.collect { m -> V.setActive(btnMic, m, Theme.MUTED); btnMic.text = if (m) "🔇 MIC" else "🎙 MIC" } }
+                                launch { JarvisBus.muted.collect { m -> V.setActive(btnMic, m, Theme.MUTED); btnMic.text = if (m) "🔇 MIC" else "🎙 MIC" } }
                 launch { JarvisBus.paused.collect { p -> V.setActive(btnPause, p, Theme.ORANGE); btnPause.text = if (p) "▶ DEVAM" else "⏸ DURAKLAT" } }
                 launch { JarvisBus.webcamActive.collect { a ->
                     V.setActive(btnCam, a); camWrap.visibility = if (a) View.VISIBLE else View.GONE
