@@ -7,6 +7,9 @@
  * Yetki: "Authorization: Bearer <token>" (register/login haric)
  */
 declare(strict_types=1);
+// PHP uyarilari JSON'u bozmasin (ucretsiz hostinglerde display_errors acik olabiliyor)
+ini_set('display_errors', '0');
+error_reporting(0);
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 
@@ -20,7 +23,8 @@ function out(array $data, int $code = 200): void {
 }
 function fail(string $msg, int $code = 400): void { out(['ok' => false, 'error' => $msg], $code); }
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail('Yalnizca POST', 405);
+$isGet = ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET';
+if (!$isGet && ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') fail('Yalnizca POST', 405);
 
 $cfgFile = __DIR__ . '/config.php';
 if (!is_file($cfgFile)) fail('Sunucu ayarlanmamis: config.php yok', 500);
@@ -34,13 +38,33 @@ try {
          PDO::ATTR_EMULATE_PREPARES => false]
     );
 } catch (Throwable $e) {
-    fail('Veritabanina baglanilamadi', 500);
+    $code = (int)($e->errorInfo[1] ?? $e->getCode());
+    $hint = [1045 => 'MySQL kullanici adi veya sifre yanlis (config.php db_user/db_pass)',
+             1044 => 'Kullanicinin bu veritabanina yetkisi yok (config.php db_name)',
+             1049 => 'Veritabani adi yanlis (config.php db_name)',
+             2002 => 'MySQL sunucu adi yanlis (config.php db_host)',
+             2005 => 'MySQL sunucu adi yanlis (config.php db_host)'][$code] ?? "MySQL hatasi $code";
+    fail('Veritabanina baglanilamadi: ' . $hint, 500);
+}
+
+// Tarayicidan acinca durum sayfasi: kurulum dogru mu?
+if ($isGet) {
+    $need = ['users', 'auth_tokens', 'user_data', 'login_attempts'];
+    $have = $db->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
+    $missing = array_values(array_diff($need, $have));
+    out(['ok' => !$missing, 'service' => 'JARVIS API', 'database' => 'bagli',
+         'tables' => $missing ? ('Eksik tablolar: ' . implode(', ', $missing) . ' (schema.sql ice aktarilmali)') : 'tamam',
+         'php' => PHP_VERSION]);
 }
 
 $raw = file_get_contents('php://input') ?: '';
 if (strlen($raw) > MAX_DATA_BYTES + 10000) fail('Istek cok buyuk', 413);
 $in = json_decode($raw, true);
-if (!is_array($in)) fail('Gecersiz JSON');
+// Bazi hostingler JSON govdesini iletmez: form olarak gelen veri de kabul edilir
+if (!is_array($in) && !empty($_POST)) {
+    $in = isset($_POST['payload']) ? json_decode((string)$_POST['payload'], true) : $_POST;
+}
+if (!is_array($in)) fail('Gecersiz istek: govde bos geldi (' . strlen($raw) . ' bayt)');
 $action = (string)($in['action'] ?? '');
 $ip = substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
 

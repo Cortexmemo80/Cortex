@@ -66,10 +66,13 @@ object Account {
 
     private const val UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
 
-    private fun post(url: String, body: JSONObject, auth: Boolean): Pair<Int, String> {
+    private fun post(url: String, body: JSONObject, auth: Boolean, form: Boolean = false): Pair<Int, String> {
+        val reqBody = if (form) okhttp3.FormBody.Builder().add("payload", body.toString()).build()
+            else body.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
         val rb = Request.Builder().url(url)
             .header("User-Agent", UA)
-            .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .header("Accept", "application/json")
+            .post(reqBody)
         if (auth && token().isNotBlank()) rb.header("Authorization", "Bearer ${token()}")
         val cookie = AppConfig.get("account_cookie")
         if (cookie.isNotBlank()) rb.header("Cookie", cookie)
@@ -95,6 +98,19 @@ object Account {
         } catch (_: Exception) { null }
     }
 
+    /** Yanitta onunde/arkasinda fazlalik (uyari, reklam betigi) olsa da JSON'u bulur. */
+    private fun extractJson(text: String): JSONObject? {
+        val a = text.indexOf('{'); val b = text.lastIndexOf('}')
+        if (a < 0 || b <= a) return null
+        return try { JSONObject(text.substring(a, b + 1)).takeIf { it.has("ok") } } catch (_: Exception) { null }
+    }
+
+    private fun snippet(text: String): String {
+        val t = Regex("<title>(.*?)</title>", RegexOption.IGNORE_CASE).find(text)?.groupValues?.get(1)
+            ?: text.replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim()
+        return t.ifBlank { "boş yanıt" }.take(140)
+    }
+
     private fun call(action: String, body: JSONObject = JSONObject(), auth: Boolean = true): JSONObject {
         val url = serverUrl()
         if (url.isBlank()) throw IllegalStateException("Sunucu adresi girilmemiş")
@@ -103,20 +119,25 @@ object Account {
         // Bazi hostingler Authorization basligini PHP'ye iletmez: anahtar govdede de gider
         if (auth && token().isNotBlank()) body.put("token", token())
         var (code, text) = post(url, body, auth)
-        if (!text.trimStart().startsWith("{")) {
+        if (extractJson(text) == null) {
             val cookie = solveChallenge(text)
             if (cookie != null) {
                 AppConfig.set(mapOf("account_cookie" to cookie))
-                val again = post(url, body, auth); code = again.first; text = again.second
+                val retryUrl = url + (if (url.contains("?")) "&" else "?") + "i=1"
+                val again = post(retryUrl, body, auth); code = again.first; text = again.second
             }
+        }
+        // Hala JSON yoksa: govde form olarak denenir (bazi hostingler JSON govdesini dusurur)
+        if (extractJson(text)?.optString("error")?.startsWith("Gecersiz istek") == true || extractJson(text) == null) {
+            val retryUrl = url + (if (url.contains("?")) "&" else "?") + "i=1"
+            val again = post(retryUrl, body, auth, form = true)
+            if (extractJson(again.second) != null || extractJson(text) == null) { code = again.first; text = again.second }
         }
         run {
             val r = object { val code = code }
-            val js = try { JSONObject(text) } catch (_: Exception) {
-                throw IllegalStateException(
-                    if (text.contains("aes.js") || text.contains("slowAES")) "Hosting tarayıcı kontrolü geçilemedi"
-                    else "Sunucu geçersiz yanıt verdi (HTTP $code)")
-            }
+            val js = extractJson(text) ?: throw IllegalStateException(
+                if (text.contains("aes.js") || text.contains("slowAES")) "Hosting tarayıcı kontrolü geçilemedi"
+                else "Sunucu geçersiz yanıt verdi (HTTP $code): ${snippet(text)}")
             if (r.code == 401 && auth && action != "login") clearLocal()
             if (!js.optBoolean("ok")) throw IllegalStateException(js.optString("error", "HTTP ${r.code}"))
             return js
