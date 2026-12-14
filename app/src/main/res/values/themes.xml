@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Jarvis" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorPrimary">#00d4c0</item>
+        <item name="colorPrimaryDark">#020c0c</item>
+        <item name="colorAccent">#00d4c0</item>
+        <item name="android:windowBackground">#020c0c</item>
+        <item name="android:textColorPrimary">#7dfff6</item>
+        <item name="android:textColorSecondary">#3a8a82</item>
+        <item name="android:colorBackground">#020c0c</item>
+    </style>
+</resources>
