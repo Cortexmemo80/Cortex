@@ -22,6 +22,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 import com.jarvis.android.JarvisApp
 import com.jarvis.android.core.AppConfig
 import com.jarvis.android.core.JarvisBus
@@ -34,6 +38,44 @@ class SettingsActivity : AppCompatActivity() {
 
     private val permLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
     private lateinit var permStatus: TextView
+    private lateinit var btnMic: android.widget.Button
+    private lateinit var btnPause: android.widget.Button
+    private lateinit var btnCam: android.widget.Button
+    private lateinit var btnFlip: android.widget.Button
+    private lateinit var btnScreen: android.widget.Button
+
+    private val projectionLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        if (r.resultCode == android.app.Activity.RESULT_OK && r.data != null) {
+            JarvisService.send(this, JarvisService.ACTION_SCREEN_START) {
+                putExtra(JarvisService.EXTRA_RESULT_CODE, r.resultCode)
+                putExtra(JarvisService.EXTRA_RESULT_DATA, r.data)
+            }
+        }
+    }
+
+    private fun toggleCamera() {
+        val on = !JarvisBus.webcamActive.value
+        if (on && ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            permLauncher.launch(arrayOf(Manifest.permission.CAMERA)); return
+        }
+        JarvisService.send(this, JarvisService.ACTION_WEBCAM) { putExtra(JarvisService.EXTRA_ON, on) }
+    }
+
+    private fun toggleScreen() {
+        if (JarvisBus.screenShareActive.value) { JarvisService.send(this, JarvisService.ACTION_SCREEN_STOP); return }
+        projectionLauncher.launch(getSystemService(android.media.projection.MediaProjectionManager::class.java).createScreenCaptureIntent())
+    }
+
+    private fun observeControls() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { JarvisBus.muted.collect { m -> V.setActive(btnMic, m, Theme.MUTED); btnMic.text = if (m) "🔇 MIC KAPALI" else "🎙 MIC" } }
+                launch { JarvisBus.paused.collect { p -> V.setActive(btnPause, p, Theme.ORANGE); btnPause.text = if (p) "▶ DEVAM" else "⏸ DURAKLAT" } }
+                launch { JarvisBus.webcamActive.collect { V.setActive(btnCam, it) } }
+                launch { JarvisBus.screenShareActive.collect { V.setActive(btnScreen, it); refresh() } }
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,6 +98,38 @@ class SettingsActivity : AppCompatActivity() {
 
         col.addView(V.text(this, "⚙ AYARLAR", 18f, Theme.PRI, true))
         col.addView(V.text(this, JarvisApp.STAMP, 10f, Theme.SUB))
+
+        section("KONTROLLER")
+        val ctl1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val ctl2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun clp() = LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(V.dp(this@SettingsActivity, 3f), 0, V.dp(this@SettingsActivity, 3f), 0) }
+        btnMic = V.button(this, "🎙 MIC") { JarvisService.send(this, JarvisService.ACTION_MUTE) }
+        btnPause = V.button(this, "⏸ DURAKLAT") { JarvisService.send(this, JarvisService.ACTION_PAUSE) }
+        btnCam = V.button(this, "📷 KAMERA") { toggleCamera() }
+        btnFlip = V.button(this, "⟲ KAMERA ÇEVİR") { JarvisService.send(this, JarvisService.ACTION_CAMERA_FLIP) }
+        btnScreen = V.button(this, "🖥 EKRAN") { toggleScreen() }
+        listOf(btnMic, btnPause).forEach { ctl1.addView(it, clp()) }
+        listOf(btnCam, btnFlip, btnScreen).forEach { ctl2.addView(it, clp()) }
+        col.addView(ctl1, gap()); col.addView(ctl2, gap())
+        col.addView(V.text(this, "Ana ekranda küreye dokun: mikrofonu sustur/aç · Uzun bas: duraklat/devam · " +
+            "Kamera önizlemesine dokun: kamera çevir", 10f, Theme.SUB).apply { setPadding(0, 8, 0, 0) })
+
+        label("Yazılı komut")
+        val form = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val cmd = V.input(this, "Yazılı komut gönder…")
+        fun sendCmd() {
+            val t = cmd.text.toString().trim()
+            if (t.isEmpty()) return
+            cmd.setText("")
+            JarvisService.send(this, JarvisService.ACTION_TEXT) { putExtra(JarvisService.EXTRA_TEXT, t) }
+            Toast.makeText(this, "Gönderildi", Toast.LENGTH_SHORT).show()
+        }
+        cmd.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
+        cmd.setOnEditorActionListener { _, id, _ -> if (id == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) { sendCmd(); true } else false }
+        form.addView(cmd, LinearLayout.LayoutParams(0, -2, 1f))
+        form.addView(V.button(this, "➤") { sendCmd() }.apply { setTextColor(Theme.PRI); textSize = 16f },
+            LinearLayout.LayoutParams(-2, -1).apply { leftMargin = V.dp(this@SettingsActivity, 6f) })
+        col.addView(form)
 
         section("API")
         label("Gemini API anahtarı (zorunlu) — aistudio.google.com/apikey")
@@ -158,6 +232,7 @@ class SettingsActivity : AppCompatActivity() {
             10f, Theme.SUB).apply { gravity = Gravity.START })
 
         setContentView(scroll)
+        observeControls()
     }
 
     override fun onResume() { super.onResume(); refresh() }
@@ -177,7 +252,7 @@ class SettingsActivity : AppCompatActivity() {
             "${m(WhatsAppAccessibilityService.isRunning)} Erişilebilirlik (WhatsApp gönder)",
             "${m(exact)} Tam zamanlı alarm",
             "${m(pm.isIgnoringBatteryOptimizations(packageName))} Pil optimizasyonu kapalı",
-            "${m(JarvisBus.screenShareActive.value)} Ekran paylaşımı (ana ekrandaki EKRAN düğmesi)",
+            "${m(JarvisBus.screenShareActive.value)} Ekran paylaşımı (KONTROLLER > EKRAN)",
         ).joinToString("\n")
         permStatus.visibility = View.VISIBLE
     }

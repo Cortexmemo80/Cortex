@@ -42,16 +42,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var orb: OrbView
     private lateinit var status: TextView
     private lateinit var badge: TextView
-    private lateinit var logView: TextView
-    private lateinit var logScroll: ScrollView
     private lateinit var camWrap: FrameLayout
     private lateinit var camImage: ImageView
-    private lateinit var btnMic: Button
-    private lateinit var btnPause: Button
-    private lateinit var btnCam: Button
-    private lateinit var btnScreen: Button
-    private lateinit var btnFlip: Button
-    private lateinit var input: EditText
     private lateinit var keyScreen: View
     private var startServiceAfterPerms = false
 
@@ -113,47 +105,29 @@ class MainActivity : AppCompatActivity() {
 
         // ── Kamera onizleme
         camWrap = FrameLayout(this).apply { visibility = View.GONE; background = V.box(context, Theme.BG, Theme.MID, 6f) }
-        camImage = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
+        camImage = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            // Onizlemeye dokun: on/arka kamera degistir
+            setOnClickListener { JarvisService.send(this@MainActivity, JarvisService.ACTION_CAMERA_FLIP) }
+        }
         camWrap.addView(camImage, FrameLayout.LayoutParams(-1, -1))
         camWrap.addView(V.text(this, "● CAM LIVE", 10f, Theme.RED).apply { setPadding(12, 8, 12, 8) },
             FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START))
         col.addView(camWrap, LinearLayout.LayoutParams(-1, V.dp(this, 200f)).apply { setMargins(p, p / 2, p, 0) })
 
-        // ── Orb + durum
-        orb = OrbView(this)
-        col.addView(orb, LinearLayout.LayoutParams(-1, 0, 1f))
-        status = V.text(this, "BAĞLANIYOR…", 13f, Theme.RED, true).apply { gravity = Gravity.CENTER; letterSpacing = 0.15f }
-        col.addView(status, LinearLayout.LayoutParams(-1, -2))
-
-        // ── Gunluk
-        logScroll = ScrollView(this).apply { background = V.box(context, android.graphics.Color.parseColor("#030e0e"), Theme.DIM) }
-        logView = V.text(this, "", 12f, Theme.TEXT).apply { setPadding(p, p / 2, p, p / 2); setTextIsSelectable(true) }
-        logScroll.addView(logView)
-        // Gunluk ana ekranda gosterilmiyor (Ayarlar > Gunlugu goster); orb alani buyur
-        col.addView(View(this), LinearLayout.LayoutParams(-1, p))
-
-        // ── Kontroller
-        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        fun lp() = LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(V.dp(this@MainActivity, 3f), 0, V.dp(this@MainActivity, 3f), 0) }
-        btnMic = V.button(this, "🎙 MIC") { toggleMute() }
-        btnPause = V.button(this, "⏸ DURAKLAT") { JarvisService.send(this, JarvisService.ACTION_PAUSE) }
-        btnCam = V.button(this, "📷 KAMERA") { toggleCamera() }
-        btnScreen = V.button(this, "🖥 EKRAN") { toggleScreen() }
-        btnFlip = V.button(this, "⟲") { JarvisService.send(this, JarvisService.ACTION_CAMERA_FLIP) }.apply { visibility = View.GONE }
-        listOf(btnMic, btnPause, btnCam, btnScreen).forEach { controls.addView(it, lp()) }
-        controls.addView(btnFlip, LinearLayout.LayoutParams(-2, -2))
-        col.addView(controls, LinearLayout.LayoutParams(-1, -2).apply { setMargins(p - 3, 0, p - 3, p / 2) })
-
-        // ── Yazili komut
-        val form = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        input = V.input(this, "Yazılı komut gönder…").apply {
-            imeOptions = EditorInfo.IME_ACTION_SEND
-            setOnEditorActionListener { _, id, _ -> if (id == EditorInfo.IME_ACTION_SEND) { sendText(); true } else false }
+        // ── Orb + hemen altinda durum (ekranin ortasinda). Kontroller Ayarlar'da.
+        val center = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
+        orb = OrbView(this).apply {
+            // Dokun: mikrofonu sustur/ac · Uzun bas: duraklat/devam
+            setOnClickListener { toggleMute() }
+            setOnLongClickListener { JarvisService.send(this@MainActivity, JarvisService.ACTION_PAUSE); true }
         }
-        form.addView(input, LinearLayout.LayoutParams(0, -2, 1f))
-        form.addView(V.button(this, "➤") { sendText() }.apply { setTextColor(Theme.PRI); textSize = 16f },
-            LinearLayout.LayoutParams(-2, -1).apply { leftMargin = V.dp(this@MainActivity, 6f) })
-        col.addView(form, LinearLayout.LayoutParams(-1, -2).apply { setMargins(p, 0, p, p) })
+        val dm = resources.displayMetrics
+        val orbSize = minOf(dm.widthPixels, (dm.heightPixels * 0.55f).toInt())
+        center.addView(orb, LinearLayout.LayoutParams(-1, orbSize))
+        status = V.text(this, "BAĞLANIYOR…", 15f, Theme.RED, true).apply { gravity = Gravity.CENTER; letterSpacing = 0.15f }
+        center.addView(status, LinearLayout.LayoutParams(-1, -2))
+        col.addView(center, LinearLayout.LayoutParams(-1, 0, 1f))
 
         keyScreen = buildKeyScreen()
         root.addView(keyScreen, FrameLayout.LayoutParams(-1, -1))
@@ -217,13 +191,9 @@ class MainActivity : AppCompatActivity() {
                 } }
                 launch { JarvisBus.connected.collect { badge.text = if (it) "● CANLI" else "○ ÇEVRİMDIŞI" } }
                 launch { JarvisBus.level.collect { orb.level = it } }
-                                launch { JarvisBus.muted.collect { m -> V.setActive(btnMic, m, Theme.MUTED); btnMic.text = if (m) "🔇 MIC" else "🎙 MIC" } }
-                launch { JarvisBus.paused.collect { p -> V.setActive(btnPause, p, Theme.ORANGE); btnPause.text = if (p) "▶ DEVAM" else "⏸ DURAKLAT" } }
                 launch { JarvisBus.webcamActive.collect { a ->
-                    V.setActive(btnCam, a); camWrap.visibility = if (a) View.VISIBLE else View.GONE
-                    btnFlip.visibility = if (a) View.VISIBLE else View.GONE
+                    camWrap.visibility = if (a) View.VISIBLE else View.GONE
                 } }
-                launch { JarvisBus.screenShareActive.collect { V.setActive(btnScreen, it) } }
                 launch { JarvisBus.latestFrame.collect { jpeg ->
                     if (jpeg != null) camImage.setImageBitmap(BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size))
                     else camImage.setImageDrawable(null)
@@ -233,30 +203,6 @@ class MainActivity : AppCompatActivity() {
                 } }
             }
         }
-    }
-
-    private fun renderLog(lines: List<JarvisBus.LogLine>) {
-        val sb = SpannableStringBuilder()
-        for (l in lines.takeLast(150)) {
-            val color = when {
-                l.text.startsWith("Siz:") -> Theme.YOU
-                l.text.startsWith("ERR:") -> Theme.RED
-                l.text.startsWith("SYS:") -> Theme.SUB
-                else -> Theme.TEXT
-            }
-            val start = sb.length
-            sb.append(l.text).append("\n\n")
-            sb.setSpan(ForegroundColorSpan(color), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-        logView.text = sb
-        logScroll.post { logScroll.fullScroll(View.FOCUS_DOWN) }
-    }
-
-    private fun sendText() {
-        val t = input.text.toString().trim()
-        if (t.isEmpty()) return
-        input.setText("")
-        JarvisService.send(this, JarvisService.ACTION_TEXT) { putExtra(JarvisService.EXTRA_TEXT, t) }
     }
 
     private fun toggleMute() = JarvisService.send(this, JarvisService.ACTION_MUTE)

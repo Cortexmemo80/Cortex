@@ -315,7 +315,7 @@
  },
  {
   "name": "analyze_screen",
-  "description": "Telefon ekraninin goruntusunu alip Gemini vision ile analiz eder. Kullanici ekranda ne oldugunu, bir hatayi, gorunen metni, butonlari veya pencere icerigini sordugunda kullan. Ekran paylasimi JARVIS uygulamasindaki EKRAN dugmesiyle bir kez acilmis olmali.",
+  "description": "Telefon ekraninin goruntusunu alip Gemini vision ile analiz eder. Kullanici ekranda ne oldugunu, bir hatayi, gorunen metni, butonlari veya pencere icerigini sordugunda kullan. Ekran paylasimi JARVIS Ayarlar > EKRAN dugmesiyle bir kez acilmis olmali.",
   "parameters": {
    "type": "OBJECT",
    "properties": {

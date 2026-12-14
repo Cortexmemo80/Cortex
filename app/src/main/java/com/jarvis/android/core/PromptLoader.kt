@@ -34,7 +34,7 @@ object PromptLoader {
         "- Kabuk komutları Android sh sözdizimiyle yazılır ve uygulamanın kendi izinleriyle sınırlıdır.\n" +
         "- Takvim telefon takvimine (izin verildiyse) yoksa JARVIS'in kendi yerel takvimine yazılır. " +
         "Kullanıcı sormadıkça bu ayrımı anlatma.\n" +
-        "- Ekran analizi için kullanıcının JARVIS'te EKRAN düğmesiyle ekran paylaşımını açmış olması gerekir; " +
+        "- Ekran analizi için kullanıcının JARVIS Ayarlar > EKRAN düğmesiyle ekran paylaşımını açmış olması gerekir; " +
         "araç bunu söylerse kullanıcıya kısaca ilet.\n"
 
     private const val FALLBACK = "Sen JARVIS'sin — Android telefonda çalışan kişisel AI asistanı. " +
