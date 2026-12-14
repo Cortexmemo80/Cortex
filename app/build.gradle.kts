@@ -1,3 +1,14 @@
+import java.util.Properties
+
+// Gomulu Gemini anahtari: local.properties (git'e GITMEZ) icindeki
+// gemini.api.key veya GEMINI_API_KEY ortam degiskeni. Depoya asla yazilmaz.
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+val embeddedGeminiKey: String =
+    (localProps.getProperty("gemini.api.key") ?: System.getenv("GEMINI_API_KEY") ?: "").trim()
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -13,6 +24,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "3.2-android"
+        buildConfigField("String", "EMBEDDED_GEMINI_KEY", "\"$embeddedGeminiKey\"")
     }
 
     buildTypes {

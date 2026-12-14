@@ -32,11 +32,22 @@ object AppConfig {
     fun init(context: Context) {
         if (!::prefs.isInitialized) {
             prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            // Gomulu anahtarli surum ilk kez acildiginda eski (gecersiz olabilecek)
+            // kayitli anahtari birak, gomulu anahtar devreye girsin. Sonradan
+            // Ayarlar'dan girilen anahtar yine onceliklidir.
+            val embedded = com.jarvis.android.BuildConfig.EMBEDDED_GEMINI_KEY
+            if (embedded.isNotBlank() && prefs.getString("embedded_key_applied", "") != embedded) {
+                prefs.edit().remove("gemini_api_key").putString("embedded_key_applied", embedded).apply()
+            }
         }
     }
 
-    fun get(key: String): String =
-        prefs.getString(key, null) ?: (DEFAULTS[key]?.toString() ?: "")
+    fun get(key: String): String {
+        val v = prefs.getString(key, null) ?: (DEFAULTS[key]?.toString() ?: "")
+        // Ayarlarda anahtar yoksa uygulamaya gomulu anahtari kullan
+        if (key == "gemini_api_key" && v.isBlank()) return com.jarvis.android.BuildConfig.EMBEDDED_GEMINI_KEY
+        return v
+    }
 
     fun set(updates: Map<String, String?>) {
         val e = prefs.edit()

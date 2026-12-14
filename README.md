@@ -75,3 +75,15 @@ Android Studio ile de açılabilir (proje kökünü aç).
 - Ekran analizi için Android her paylaşım oturumunda bir kez onay ister.
 - Ücretli lisanslı yazı tipi ve efekt sesleri masaüstünde olduğu gibi
   pakete dahil değil; başarı sesi için sistem tonu kullanılır.
+
+## Gemini anahtarını APK'ya gömme
+
+Anahtarı **depoya yazma** (depo herkese açık; Google sızan anahtarları iptal eder).
+Bunun yerine git'e gitmeyen `local.properties` dosyasına ekle ve derle:
+
+```properties
+gemini.api.key=SENIN_ANAHTARIN
+```
+
+Böyle derlenen APK açılışta anahtar sormaz. Ayarlar'dan girilen anahtar yine önceliklidir.
+`dist/` içindeki APK anahtarsızdır.
