@@ -122,10 +122,16 @@ araya girer (PHP 7.4+ ve MySQL 5.7+/MariaDB 10.3+ olan herhangi bir hosting).
    `https://alanadin.com/api.php` (ya da sadece `alanadin.com`) yaz (ya da derlerken
    `local.properties` içine `account.server.url=...` ekle, adres gömülü gelsin).
 
+**Şifremi unuttum:** kayıt olunca 12 haneli bir kurtarma kodu (XXXX-XXXX-XXXX)
+gösterilir; giriş ekranındaki "Şifremi unuttum?" ile e-posta + bu kodla yeni
+şifre belirlenir. Kod tek kullanımlıktır, kullanınca yenisi verilir; giriş
+yapmışken ⚙ → 🔑 Kurtarma kodu ile yeni kod alınabilir. E-posta gönderimi
+gerekmez (InfinityFree'de de çalışır).
+
 Güvenlik: şifreler `password_hash` (bcrypt) ile saklanır; telefonda şifre
 değil oturum anahtarı tutulur, veritabanında anahtarın yalnızca SHA-256 özeti
 vardır; 15 dakikada 10 hatalı denemeden sonra giriş geçici olarak kilitlenir.
 
 API (`POST api.php`, JSON): `register`, `login`, `me`, `logout`, `push`,
-`pull`, `delete_account`. Eşitlenen anahtarlar: `memory`, `settings`,
+`pull`, `delete_account`, `recovery_new`, `reset_password`. Eşitlenen anahtarlar: `memory`, `settings`,
 `linked_accounts`.

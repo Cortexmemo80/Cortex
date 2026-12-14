@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS users (
   email         VARCHAR(190) NOT NULL UNIQUE,
   name          VARCHAR(100) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
+  recovery_hash VARCHAR(255) NULL,          -- 'Sifremi unuttum' kurtarma kodu (ozet)
   created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

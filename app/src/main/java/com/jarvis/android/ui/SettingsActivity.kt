@@ -283,6 +283,10 @@ class SettingsActivity : AppCompatActivity() {
                     .setNegativeButton("Vazgeç", null).show()
             }.apply { setTextColor(Theme.RED) }, lp(1f))
             card.addView(actions)
+            card.addView(V.text(this, "🔑  Kurtarma kodu", 11f, Theme.PRI).apply {
+                gravity = Gravity.CENTER; setPadding(0, pad * 3 / 4, 0, 0)
+                setOnClickListener { showRecoveryMenu(u.email) }
+            }, LinearLayout.LayoutParams(-1, -2))
         } else {
             card.addView(V.primary(this, "GİRİŞ YAP") { openLogin() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad })
             card.addView(V.text(this, "Hesabın yok mu?  Kayıt ol ›", 11f, Theme.PRI).apply {
@@ -291,6 +295,43 @@ class SettingsActivity : AppCompatActivity() {
             }, LinearLayout.LayoutParams(-1, -2))
         }
         box.addView(card)
+    }
+
+    private fun showRecoveryMenu(email: String) {
+        val stored = Account.storedRecovery(email)
+        AlertDialog.Builder(this).setTitle("🔑 Kurtarma kodu")
+            .setMessage(if (stored.isNotBlank()) "Bu telefondaki kodun:\n\n$stored\n\nŞifreni unutursan giriş ekranındaki " +
+                "\"Şifremi unuttum\" ile bu kodla yeni şifre belirlersin."
+                else "Bu telefonda kayıtlı kurtarma kodun yok. Yeni bir kod oluştur ve güvenli bir yere yaz.")
+            .setPositiveButton("Yeni kod oluştur") { _, _ ->
+                lifecycleScope.launch {
+                    val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Account.newRecoveryCode() }
+                    if (r.ok && r.recoveryCode != null) showRecoveryCode(r.recoveryCode, null)
+                    else Toast.makeText(this@SettingsActivity, r.message, Toast.LENGTH_LONG).show()
+                }
+            }
+            .apply { if (stored.isNotBlank()) setNeutralButton("Kopyala") { _, _ -> copyText(stored) } }
+            .setNegativeButton("Kapat", null).show()
+    }
+
+    private fun copyText(t: String) {
+        getSystemService(android.content.ClipboardManager::class.java)
+            .setPrimaryClip(android.content.ClipData.newPlainText("JARVIS kurtarma kodu", t))
+        Toast.makeText(this, "Kopyalandı", Toast.LENGTH_SHORT).show()
+    }
+
+    /** Yeni kurtarma kodunu gosterir; kapatilinca [after] calisir. */
+    private fun showRecoveryCode(code: String, after: (() -> Unit)?) {
+        val v = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad / 2, pad, 0) }
+        v.addView(V.text(this, "Şifreni unutursan bu kodla yeni şifre belirlersin. Ekran görüntüsü al ya da bir yere yaz. " +
+            "Kod tek kullanımlıktır; kullanınca yenisi verilir.", 12f, Theme.SUB))
+        v.addView(V.text(this, code, 22f, Theme.PRI, true).apply {
+            gravity = Gravity.CENTER; setPadding(0, pad, 0, pad); setTextIsSelectable(true)
+        })
+        AlertDialog.Builder(this).setTitle("🔑 Kurtarma kodun").setView(v).setCancelable(false)
+            .setNeutralButton("Kopyala") { _, _ -> copyText(code); after?.invoke() }
+            .setPositiveButton("Kaydettim") { _, _ -> after?.invoke() }
+            .show()
     }
 
     private fun runAccount(block: () -> Account.Result) {
@@ -355,12 +396,17 @@ class SettingsActivity : AppCompatActivity() {
         col.addView(err, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad / 2 })
         val go = V.primary(this, "") {}
         col.addView(go, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad })
+        val forgot = V.text(this, "Şifremi unuttum?", 12f, Theme.PRI).apply {
+            gravity = Gravity.CENTER; setPadding(0, pad * 3 / 4, 0, 0)
+        }
+        col.addView(forgot, LinearLayout.LayoutParams(-1, -2))
 
         // Sunucu adresi (MySQL'e baglanan api.php)
         val serverInput = V.input(this, "https://alanadin.com/api.php").apply {
             setText(Account.serverUrl())
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
         }
+        forgot.setOnClickListener { showForgot(email.text.toString().trim(), serverInput) }
         val serverBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         serverBox.addView(V.text(this, "SUNUCU (MySQL API)", 10f, Theme.SUB, true))
         serverBox.addView(serverInput, fieldLp())
@@ -390,6 +436,7 @@ class SettingsActivity : AppCompatActivity() {
             subtitle.text = if (register) "Yeni hesap oluştur" else "Hesabına giriş yap"
             go.text = if (register) "HESAP OLUŞTUR" else "GİRİŞ YAP"
             listOf(name, nameLbl, pass2, pass2Lbl).forEach { it.visibility = if (register) View.VISIBLE else View.GONE }
+            forgot.visibility = if (register) View.GONE else View.VISIBLE
             for ((t, on) in listOf(tLogin to !register, tReg to register)) {
                 t.setTextColor(if (on) Theme.BG else Theme.SUB)
                 t.background = if (on) android.graphics.drawable.GradientDrawable().apply {
@@ -429,10 +476,64 @@ class SettingsActivity : AppCompatActivity() {
                 go.isEnabled = true; go.alpha = 1f; renderMode()
                 if (r.ok) {
                     Toast.makeText(this@SettingsActivity, r.message, Toast.LENGTH_LONG).show()
-                    finish()
+                    if (regNow && r.recoveryCode != null) showRecoveryCode(r.recoveryCode) { finish() } else finish()
                 } else showErr(r.message)
             }
         }
+    }
+
+    /** Sifremi unuttum: e-posta + kurtarma kodu + yeni sifre. */
+    private fun showForgot(prefillEmail: String, serverInput: android.widget.EditText) {
+        val v = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad / 2, pad, 0) }
+        v.addView(V.text(this, "Kayıt olurken verilen kurtarma kodunu gir, yeni şifreni belirle. Bu telefonda kayıtlıysa " +
+            "kod kendiliğinden dolar.", 11f, Theme.SUB))
+        val em = V.input(this, "E-posta").apply {
+            setText(prefillEmail)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        }
+        val code = V.input(this, "Kurtarma kodu (XXXX-XXXX-XXXX)").apply {
+            setText(Account.storedRecovery(prefillEmail))
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+        }
+        val np = V.input(this, "Yeni şifre (en az 8)", password = true)
+        val np2 = V.input(this, "Yeni şifre (tekrar)", password = true)
+        val err = V.text(this, "", 11f, Theme.RED).apply { visibility = View.GONE }
+        for (f in listOf(em, code, np, np2, err)) v.addView(f, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad / 2 })
+        em.setOnFocusChangeListener { _, has ->
+            if (!has && code.text.isBlank()) code.setText(Account.storedRecovery(em.text.toString()))
+        }
+        val dlg = AlertDialog.Builder(this).setTitle("🔐 Şifremi unuttum").setView(v)
+            .setPositiveButton("Şifreyi yenile", null).setNegativeButton("Vazgeç", null).create()
+        dlg.setOnShowListener {
+            val ok = dlg.getButton(AlertDialog.BUTTON_POSITIVE)
+            ok.setOnClickListener {
+                fun bad(m: String) { err.text = m; err.visibility = View.VISIBLE }
+                val server = Account.normalizeServer(serverInput.text.toString())
+                when {
+                    !server.startsWith("https://") -> return@setOnClickListener bad("Önce sunucu adresini gir.")
+                    !android.util.Patterns.EMAIL_ADDRESS.matcher(em.text.toString().trim()).matches() ->
+                        return@setOnClickListener bad("Geçerli bir e-posta gir.")
+                    code.text.toString().replace(Regex("[^A-Za-z0-9]"), "").length != 12 ->
+                        return@setOnClickListener bad("Kurtarma kodu 12 karakter olmalı.")
+                    np.text.length < 8 -> return@setOnClickListener bad("Yeni şifre en az 8 karakter olmalı.")
+                    np.text.toString() != np2.text.toString() -> return@setOnClickListener bad("Şifreler aynı değil.")
+                }
+                AppConfig.set(mapOf("account_server" to server))
+                ok.isEnabled = false; err.visibility = View.GONE
+                lifecycleScope.launch {
+                    val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        Account.resetPassword(em.text.toString(), code.text.toString(), np.text.toString())
+                    }
+                    ok.isEnabled = true
+                    if (r.ok) {
+                        dlg.dismiss()
+                        Toast.makeText(this@SettingsActivity, r.message, Toast.LENGTH_LONG).show()
+                        if (r.recoveryCode != null) showRecoveryCode(r.recoveryCode) { finish() } else finish()
+                    } else bad(r.message)
+                }
+            }
+        }
+        dlg.show()
     }
 
     // ── Kategoriler ───────────────────────────────────────────────────────

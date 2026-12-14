@@ -27,7 +27,7 @@ import java.util.concurrent.TimeUnit
  */
 object Account {
     data class User(val email: String, val name: String)
-    class Result(val ok: Boolean, val message: String)
+    class Result(val ok: Boolean, val message: String, val recoveryCode: String? = null)
 
     private val SYNC_SETTINGS = listOf("voice", "weather_location", "calendar_backend", "camera_facing")
     private val SOCIAL_IDS = listOf("whatsapp", "telegram", "instagram", "tiktok", "gmail", "youtube")
@@ -159,11 +159,35 @@ object Account {
         AppConfig.set(mapOf("account_token" to js.getString("token"),
             "account_email" to u.optString("email"), "account_name" to u.optString("name")))
         _user.value = User(u.optString("email"), u.optString("name"))
+        val code = js.optString("recovery_code").ifBlank { null }
+        if (code != null) saveRecovery(u.optString("email"), code)
         val s = syncNow(fromLogin = true)
-        Result(true, if (action == "register") "Hesap oluşturuldu. ${s.message}" else "Giriş yapıldı. ${s.message}")
+        Result(true, when (action) {
+            "register" -> "Hesap oluşturuldu. ${s.message}"
+            "reset_password" -> "Şifren değiştirildi, giriş yapıldı. ${s.message}"
+            else -> "Giriş yapıldı. ${s.message}"
+        }, code)
     } catch (e: Exception) {
         Result(false, e.message ?: "Bağlantı hatası")
     }
+
+    /** Sifremi unuttum: e-posta + kurtarma kodu ile yeni sifre belirler ve giris yapar. */
+    fun resetPassword(email: String, code: String, newPassword: String): Result = authenticate("reset_password",
+        JSONObject().put("email", email.trim()).put("recovery_code", code.trim()).put("new_password", newPassword))
+
+    /** Girisliyken yeni kurtarma kodu uretir (eskisi gecersiz olur). */
+    fun newRecoveryCode(): Result = try {
+        val code = call("recovery_new").getString("recovery_code")
+        _user.value?.let { saveRecovery(it.email, code) }
+        Result(true, "Yeni kurtarma kodu oluşturuldu", code)
+    } catch (e: Exception) { Result(false, e.message ?: "Bağlantı hatası") }
+
+    /** Kod telefonda da tutulur; ayni telefonda sifre unutulursa otomatik doldurulur. */
+    private fun saveRecovery(email: String, code: String) =
+        AppConfig.set(mapOf("account_recovery_email" to email.lowercase(), "account_recovery" to code))
+
+    fun storedRecovery(email: String): String =
+        if (AppConfig.get("account_recovery_email") == email.trim().lowercase()) AppConfig.get("account_recovery") else ""
 
     fun logout(): Result {
         try { call("logout") } catch (_: Exception) {}

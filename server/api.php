@@ -47,6 +47,23 @@ try {
     fail('Veritabanina baglanilamadi: ' . $hint, 500);
 }
 
+// Eski kurulumlara kurtarma kodu sutununu otomatik ekle
+try {
+    if (!$db->query("SHOW COLUMNS FROM users LIKE 'recovery_hash'")->fetch()) {
+        $db->exec('ALTER TABLE users ADD COLUMN recovery_hash VARCHAR(255) NULL');
+    }
+} catch (Throwable $e) { /* tablo yoksa durum sayfasi soyler */ }
+
+/** Kurtarma kodu: XXXX-XXXX-XXXX (karisan harfler yok). Veritabaninda yalnizca ozeti tutulur. */
+function newRecovery(PDO $db, int $uid): string {
+    $abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    $raw = '';
+    for ($i = 0; $i < 12; $i++) $raw .= $abc[random_int(0, strlen($abc) - 1)];
+    $db->prepare('UPDATE users SET recovery_hash = ? WHERE id = ?')->execute([password_hash($raw, PASSWORD_DEFAULT), $uid]);
+    return implode('-', str_split($raw, 4));
+}
+function normRecovery(string $c): string { return strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $c)); }
+
 // Tarayicidan acinca durum sayfasi: kurulum dogru mu?
 if ($isGet) {
     $need = ['users', 'auth_tokens', 'user_data', 'login_attempts'];
@@ -126,7 +143,32 @@ switch ($action) {
            ->execute([$email, $name, password_hash($pass, PASSWORD_DEFAULT)]);
         $uid = (int)$db->lastInsertId();
         $st = $db->prepare('SELECT * FROM users WHERE id = ?'); $st->execute([$uid]);
-        out(['ok' => true, 'token' => issueToken($db, $uid, (string)($in['device'] ?? '')), 'user' => userOut($st->fetch())]);
+        out(['ok' => true, 'token' => issueToken($db, $uid, (string)($in['device'] ?? '')), 'user' => userOut($st->fetch()),
+             'recovery_code' => newRecovery($db, $uid)]);
+    }
+    case 'recovery_new': {
+        $u = requireUser($db);
+        out(['ok' => true, 'recovery_code' => newRecovery($db, (int)$u['id'])]);
+    }
+    case 'reset_password': {
+        $email = strtolower(trim((string)($in['email'] ?? '')));
+        $code = normRecovery((string)($in['recovery_code'] ?? ''));
+        $pass = (string)($in['new_password'] ?? '');
+        if (strlen($pass) < 8) fail('Yeni sifre en az 8 karakter olmali');
+        if (tooManyAttempts($db, $ip)) fail('Cok fazla hatali deneme, 15 dakika sonra dene', 429);
+        $st = $db->prepare('SELECT * FROM users WHERE email = ?');
+        $st->execute([$email]);
+        $u = $st->fetch();
+        if (!$u || empty($u['recovery_hash']) || !password_verify($code, $u['recovery_hash'])) {
+            $db->prepare('INSERT INTO login_attempts (ip) VALUES (?)')->execute([$ip]);
+            fail('E-posta veya kurtarma kodu hatali', 401);
+        }
+        $uid = (int)$u['id'];
+        $db->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([password_hash($pass, PASSWORD_DEFAULT), $uid]);
+        // Tum eski oturumlar kapanir; kod tek kullanimlik, yenisi verilir
+        $db->prepare('DELETE FROM auth_tokens WHERE user_id = ?')->execute([$uid]);
+        out(['ok' => true, 'token' => issueToken($db, $uid, (string)($in['device'] ?? '')), 'user' => userOut($u),
+             'recovery_code' => newRecovery($db, $uid)]);
     }
     case 'login': {
         $email = strtolower(trim((string)($in['email'] ?? '')));
