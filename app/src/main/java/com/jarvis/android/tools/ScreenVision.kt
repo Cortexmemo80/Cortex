@@ -46,10 +46,11 @@ object ScreenVision {
     fun analyze(queryIn: String?, @Suppress("UNUSED_PARAMETER") target: String?): String {
         val query = (queryIn ?: "").trim().ifEmpty { "Ekranda ne var?" }
         if (!ScreenCapture.isActive) {
-            return "Ekran analizi icin once JARVIS Ayarlar (⚙) > KONTROLLER > EKRAN dugmesine basip ekran paylasimini baslat " +
-                "(Android her oturumda bir kez izin ister). Sonra tekrar sor."
+            ScreenShareRequest.request()
+            return "Ekran analizi icin ekran paylasimi gerekiyor; telefonda izin penceresi acildi " +
+                "(JARVIS arka plandaysa bildirime dokun). Onayladiktan sonra bakmami istedigin ekrana gec ve tekrar sor."
         }
-        val (bmp0, appLabel) = ScreenCapture.grab() ?: return "Ekran goruntusu alinamadi. Ekran paylasimi kapanmis olabilir; Ayarlar (⚙) > EKRAN dugmesiyle tekrar baslat."
+        val (bmp0, appLabel) = ScreenCapture.grab() ?: return "Ekran goruntusu henuz alinamadi. Bir saniye sonra tekrar sor; olmazsa Ayarlar > Izinler > Ekran paylasimi ile yeniden baslat."
         var bmp = bmp0
         if (looksBlank(bmp)) return "Ekran goruntusu siyah veya bos gorunuyor. Bazi uygulamalar (banka, DRM korumali video) ekran yakalamayi engeller."
         val big = maxOf(bmp.width, bmp.height)

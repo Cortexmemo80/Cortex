@@ -41,7 +41,7 @@ biçimi ve JARVIS'in verdiği yanıt metinleri masaüstüyle **aynıdır**.
 | `play_media` | Spotify / YouTube | Spotify, YouTube Music, Apple Music ("ara ve çal") veya YouTube |
 | `control_media` | Medya tuşları | Medya tuşları (hangi uygulama çalıyorsa ona gider) |
 | `toggle_webcam` | Webcam | Ön/arka kamera (⟲ ile değiştir), canlı önizleme |
-| `analyze_screen` | Aktif pencere | Telefon ekranı (⚙ > KONTROLLER > EKRAN ile paylaşım açılır) + Gemini vision |
+| `analyze_screen` | Aktif pencere | Telefon ekranı (paylaşım kapalıysa JARVIS izin ister; ⚙ > İzinler'den de açılır) + Gemini vision |
 | `shell_run` | PowerShell | Android `sh` (aynı güvenlik filtreleri) |
 | `send_whatsapp_message` | WhatsApp Desktop/Web | WhatsApp / WhatsApp Business / Web |
 | `save_whatsapp_contact`, `save_memory`, `delete_memory` | JSON | JSON (aynı biçim) |
@@ -50,8 +50,9 @@ biçimi ve JARVIS'in verdiği yanıt metinleri masaüstüyle **aynıdır**.
 Arayüz: aynı turkuaz HUD. Ana ekranda yalnızca durum renkli orb (yeşil
 dinliyor, mavi konuşuyor, sarı düşünüyor, kırmızı hata) ve hemen altında durum
 yazısı var. Küreye **dokun** = mikrofonu sustur/aç, **uzun bas** = duraklat/devam.
-MIC / DURAKLAT / KAMERA / KAMERA ÇEVİR / EKRAN düğmeleri, yazılı komut kutusu
-ve günlük **⚙ Ayarlar**ın alt kısmındadır (KONTROLLER). Fiziksel klavyede F4/F5/F6 kısayolları da çalışır.
+**Durum yazısına dokun** = yazılı komut. Kamera sesle açılır/kapanır, önizlemeye
+dokununca ön/arka değişir. Ayarlar kategorilere ayrılmıştır: Ses, Hava Durumu,
+Takvim, YouTube, İzinler, Hafıza & Günlük, JARVIS. Fiziksel klavyede F4/F5/F6 kısayolları da çalışır.
 JARVIS başka uygulamadayken ve ekran kapalıyken de dinler; bildirimden
 susturulabilir, duraklatılabilir veya kapatılabilir.
 

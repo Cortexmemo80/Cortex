@@ -28,6 +28,7 @@ class JarvisApp : Application() {
         super.onCreate()
         AppConfig.init(this)
         MemoryManager.init(this)
+        com.jarvis.android.tools.ScreenShareRequest.appCtx = this
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CH_SERVICE, "JARVIS çalışıyor", NotificationManager.IMPORTANCE_LOW))
         nm.createNotificationChannel(NotificationChannel(CH_REMINDERS, "Anımsatıcılar", NotificationManager.IMPORTANCE_HIGH))

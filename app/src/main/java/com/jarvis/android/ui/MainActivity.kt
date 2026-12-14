@@ -38,6 +38,9 @@ import com.jarvis.android.service.JarvisService
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
+    companion object {
+        const val EXTRA_REQUEST_SCREEN = "request_screen"
+    }
 
     private lateinit var orb: OrbView
     private lateinit var status: TextView
@@ -70,6 +73,7 @@ class MainActivity : AppCompatActivity() {
         window.navigationBarColor = Theme.BG
         setContentView(buildUi())
         observe()
+        handleIntentExtras(intent)
 
         if (!AppConfig.hasGeminiKey()) showKeyScreen(true) else requestPermsAndStart()
     }
@@ -125,7 +129,12 @@ class MainActivity : AppCompatActivity() {
         val dm = resources.displayMetrics
         val orbSize = minOf(dm.widthPixels, (dm.heightPixels * 0.55f).toInt())
         center.addView(orb, LinearLayout.LayoutParams(-1, orbSize))
-        status = V.text(this, "BAĞLANIYOR…", 15f, Theme.RED, true).apply { gravity = Gravity.CENTER; letterSpacing = 0.15f }
+        status = V.text(this, "BAĞLANIYOR…", 15f, Theme.RED, true).apply {
+            gravity = Gravity.CENTER; letterSpacing = 0.15f
+            setPadding(0, V.dp(context, 8f), 0, V.dp(context, 8f))
+            // Durum yazisina dokun: yazili komut
+            setOnClickListener { showTextCommand() }
+        }
         center.addView(status, LinearLayout.LayoutParams(-1, -2))
         col.addView(center, LinearLayout.LayoutParams(-1, 0, 1f))
 
@@ -200,8 +209,47 @@ class MainActivity : AppCompatActivity() {
                 } }
                 launch { JarvisBus.events.collect { ev ->
                     if (ev == "need_camera_permission") permLauncher.launch(arrayOf(Manifest.permission.CAMERA))
+                    if (ev == "need_screen_share" && !JarvisBus.screenShareActive.value) toggleScreen()
                 } }
             }
+        }
+    }
+
+    private fun showTextCommand() {
+        val box = V.input(this, "Yazılı komut gönder…").apply {
+            imeOptions = EditorInfo.IME_ACTION_SEND
+        }
+        val dlg = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Yazılı komut")
+            .setView(android.widget.FrameLayout(this).apply {
+                val m = V.dp(context, 20f); setPadding(m, m / 2, m, 0); addView(box)
+            })
+            .setPositiveButton("Gönder") { _, _ -> sendCommand(box.text.toString()) }
+            .setNegativeButton("İptal", null)
+            .create()
+        box.setOnEditorActionListener { _, id, _ ->
+            if (id == EditorInfo.IME_ACTION_SEND) { sendCommand(box.text.toString()); dlg.dismiss(); true } else false
+        }
+        dlg.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+        dlg.show()
+        box.requestFocus()
+    }
+
+    private fun sendCommand(text: String) {
+        val t = text.trim()
+        if (t.isEmpty()) return
+        JarvisService.send(this, JarvisService.ACTION_TEXT) { putExtra(JarvisService.EXTRA_TEXT, t) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntentExtras(intent)
+    }
+
+    private fun handleIntentExtras(i: Intent?) {
+        if (i?.getBooleanExtra(EXTRA_REQUEST_SCREEN, false) == true) {
+            i.removeExtra(EXTRA_REQUEST_SCREEN)
+            if (!JarvisBus.screenShareActive.value) toggleScreen()
         }
     }
 
