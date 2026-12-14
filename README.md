@@ -122,7 +122,15 @@ araya girer (PHP 7.4+ ve MySQL 5.7+/MariaDB 10.3+ olan herhangi bir hosting).
    `https://alanadin.com/api.php` (ya da sadece `alanadin.com`) yaz (ya da derlerken
    `local.properties` içine `account.server.url=...` ekle, adres gömülü gelsin).
 
-**Şifremi unuttum:** kayıt olunca 12 haneli bir kurtarma kodu (XXXX-XXXX-XXXX)
+**Şifremi unuttum (e-posta kodu):** giriş ekranında "Şifremi unuttum?" →
+e-posta → "Kodu e-postama gönder" → gelen 6 haneli kod + yeni şifre. Kod 15
+dakika geçerli, 5 yanlış denemede iptal olur, dakikada en fazla 1 kod
+gönderilir. Gönderim Gmail SMTP ile yapılır (InfinityFree'de PHP `mail()`
+kapalı): `server/smtp.example.php` dosyasını `smtp.php` olarak kopyala, Gmail
+adresini ve Google "Uygulama şifresi"ni (2 Adımlı Doğrulama açıkken
+myaccount.google.com/apppasswords) yaz. `smtp.php` git'e eklenmez.
+
+**Kurtarma kodu (yedek yol):** kayıt olunca 12 haneli bir kurtarma kodu (XXXX-XXXX-XXXX)
 gösterilir; giriş ekranındaki "Şifremi unuttum?" ile e-posta + bu kodla yeni
 şifre belirlenir. Kod tek kullanımlıktır, kullanınca yenisi verilir; giriş
 yapmışken ⚙ → 🔑 Kurtarma kodu ile yeni kod alınabilir. E-posta gönderimi
@@ -133,5 +141,5 @@ değil oturum anahtarı tutulur, veritabanında anahtarın yalnızca SHA-256 öz
 vardır; 15 dakikada 10 hatalı denemeden sonra giriş geçici olarak kilitlenir.
 
 API (`POST api.php`, JSON): `register`, `login`, `me`, `logout`, `push`,
-`pull`, `delete_account`, `recovery_new`, `reset_password`. Eşitlenen anahtarlar: `memory`, `settings`,
+`pull`, `delete_account`, `recovery_new`, `reset_request`, `reset_password`. Eşitlenen anahtarlar: `memory`, `settings`,
 `linked_accounts`.

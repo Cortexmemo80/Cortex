@@ -1,5 +1,5 @@
-# config.php ve schema.sql disaridan okunamasin
-<FilesMatch "^(config\.php|config\.example\.php|schema\.sql)$">
+# config.php, smtp.php ve schema.sql disaridan okunamasin
+<FilesMatch "^(config\.php|config\.example\.php|smtp\.php|smtp\.example\.php|schema\.sql)$">
   Require all denied
 </FilesMatch>
 # Apache bazi kurulumlarda Authorization basligini PHP'ye iletmez

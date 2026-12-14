@@ -485,25 +485,61 @@ class SettingsActivity : AppCompatActivity() {
     /** Sifremi unuttum: e-posta + kurtarma kodu + yeni sifre. */
     private fun showForgot(prefillEmail: String, serverInput: android.widget.EditText) {
         val v = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad / 2, pad, 0) }
-        v.addView(V.text(this, "Kayıt olurken verilen kurtarma kodunu gir, yeni şifreni belirle. Bu telefonda kayıtlıysa " +
-            "kod kendiliğinden dolar.", 11f, Theme.SUB))
+        v.addView(V.text(this, "1) E-postanı yaz ve kodu iste.\n2) E-postana (Gmail) gelen 6 haneli kodu gir, yeni şifreni belirle.\n" +
+            "Kurtarma kodun varsa onu da yazabilirsin.", 11f, Theme.SUB))
         val em = V.input(this, "E-posta").apply {
             setText(prefillEmail)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
         }
-        val code = V.input(this, "Kurtarma kodu (XXXX-XXXX-XXXX)").apply {
-            setText(Account.storedRecovery(prefillEmail))
+        val code = V.input(this, "E-postadaki 6 haneli kod").apply {
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+            textSize = 16f; letterSpacing = 0.15f
         }
+        val info = V.text(this, "", 11f, Theme.GREEN).apply { visibility = View.GONE }
+        val send = V.primary(this, "📧  Kodu e-postama gönder") {}
         val np = V.input(this, "Yeni şifre (en az 8)", password = true)
         val np2 = V.input(this, "Yeni şifre (tekrar)", password = true)
         val err = V.text(this, "", 11f, Theme.RED).apply { visibility = View.GONE }
-        for (f in listOf(em, code, np, np2, err)) v.addView(f, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad / 2 })
-        em.setOnFocusChangeListener { _, has ->
-            if (!has && code.text.isBlank()) code.setText(Account.storedRecovery(em.text.toString()))
+        for (f in listOf(em, send, info, code, np, np2, err)) v.addView(f, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad / 2 })
+        val recoveryLink = V.text(this, "Kurtarma kodumu kullan", 11f, Theme.SUB).apply {
+            gravity = Gravity.CENTER; setPadding(0, pad / 2, 0, 0)
+            setOnClickListener {
+                val rc = Account.storedRecovery(em.text.toString())
+                code.hint = "Kurtarma kodu (XXXX-XXXX-XXXX)"
+                if (rc.isNotBlank()) code.setText(rc)
+                code.requestFocus()
+            }
         }
-        val dlg = AlertDialog.Builder(this).setTitle("🔐 Şifremi unuttum").setView(v)
+        v.addView(recoveryLink, LinearLayout.LayoutParams(-1, -2))
+        val sv = ScrollView(this).apply { addView(v) }
+        var cooldown: android.os.CountDownTimer? = null
+        send.setOnClickListener {
+            val e = em.text.toString().trim()
+            val server = Account.normalizeServer(serverInput.text.toString())
+            if (!server.startsWith("https://")) { err.text = "Önce sunucu adresini gir."; err.visibility = View.VISIBLE; return@setOnClickListener }
+            if (!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches()) { err.text = "Geçerli bir e-posta gir."; err.visibility = View.VISIBLE; return@setOnClickListener }
+            AppConfig.set(mapOf("account_server" to server))
+            err.visibility = View.GONE; info.visibility = View.GONE
+            send.isEnabled = false; send.alpha = 0.6f; send.text = "Gönderiliyor…"
+            lifecycleScope.launch {
+                val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Account.requestResetCode(e) }
+                if (r.ok) {
+                    info.text = "✓ Kod $e adresine gönderildi. Gelen kutusunu (ve Spam'i) kontrol et."
+                    info.visibility = View.VISIBLE
+                    code.hint = "E-postadaki 6 haneli kod"; code.setText(""); code.requestFocus()
+                    cooldown = object : android.os.CountDownTimer(60_000, 1000) {
+                        override fun onTick(ms: Long) { send.text = "Tekrar gönder (${ms / 1000} sn)" }
+                        override fun onFinish() { send.isEnabled = true; send.alpha = 1f; send.text = "📧  Kodu tekrar gönder" }
+                    }.start()
+                } else {
+                    err.text = r.message; err.visibility = View.VISIBLE
+                    send.isEnabled = true; send.alpha = 1f; send.text = "📧  Kodu e-postama gönder"
+                }
+            }
+        }
+        val dlg = AlertDialog.Builder(this).setTitle("🔐 Şifremi unuttum").setView(sv)
             .setPositiveButton("Şifreyi yenile", null).setNegativeButton("Vazgeç", null).create()
+        dlg.setOnDismissListener { cooldown?.cancel() }
         dlg.setOnShowListener {
             val ok = dlg.getButton(AlertDialog.BUTTON_POSITIVE)
             ok.setOnClickListener {
@@ -513,8 +549,8 @@ class SettingsActivity : AppCompatActivity() {
                     !server.startsWith("https://") -> return@setOnClickListener bad("Önce sunucu adresini gir.")
                     !android.util.Patterns.EMAIL_ADDRESS.matcher(em.text.toString().trim()).matches() ->
                         return@setOnClickListener bad("Geçerli bir e-posta gir.")
-                    code.text.toString().replace(Regex("[^A-Za-z0-9]"), "").length != 12 ->
-                        return@setOnClickListener bad("Kurtarma kodu 12 karakter olmalı.")
+                    code.text.toString().replace(Regex("[^A-Za-z0-9]"), "").length !in listOf(6, 12) ->
+                        return@setOnClickListener bad("E-postadaki 6 haneli kodu gir.")
                     np.text.length < 8 -> return@setOnClickListener bad("Yeni şifre en az 8 karakter olmalı.")
                     np.text.toString() != np2.text.toString() -> return@setOnClickListener bad("Şifreler aynı değil.")
                 }
@@ -526,6 +562,7 @@ class SettingsActivity : AppCompatActivity() {
                     }
                     ok.isEnabled = true
                     if (r.ok) {
+                        cooldown?.cancel()
                         dlg.dismiss()
                         Toast.makeText(this@SettingsActivity, r.message, Toast.LENGTH_LONG).show()
                         if (r.recoveryCode != null) showRecoveryCode(r.recoveryCode) { finish() } else finish()

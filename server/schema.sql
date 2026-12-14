@@ -5,6 +5,10 @@ CREATE TABLE IF NOT EXISTS users (
   name          VARCHAR(100) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
   recovery_hash VARCHAR(255) NULL,          -- 'Sifremi unuttum' kurtarma kodu (ozet)
+  reset_hash    VARCHAR(255) NULL,          -- e-postaya giden 6 haneli kod (ozet)
+  reset_expires INT UNSIGNED NULL,
+  reset_sent    INT UNSIGNED NULL,
+  reset_tries   TINYINT UNSIGNED NOT NULL DEFAULT 0,
   created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

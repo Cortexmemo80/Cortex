@@ -47,12 +47,100 @@ try {
     fail('Veritabanina baglanilamadi: ' . $hint, 500);
 }
 
-// Eski kurulumlara kurtarma kodu sutununu otomatik ekle
+// Eski kurulumlara yeni sutunlari otomatik ekle
 try {
-    if (!$db->query("SHOW COLUMNS FROM users LIKE 'recovery_hash'")->fetch()) {
-        $db->exec('ALTER TABLE users ADD COLUMN recovery_hash VARCHAR(255) NULL');
-    }
+    $cols = $db->query('SHOW COLUMNS FROM users')->fetchAll(PDO::FETCH_COLUMN);
+    $add = ['recovery_hash' => 'VARCHAR(255) NULL', 'reset_hash' => 'VARCHAR(255) NULL',
+            'reset_expires' => 'INT UNSIGNED NULL', 'reset_sent' => 'INT UNSIGNED NULL',
+            'reset_tries' => 'TINYINT UNSIGNED NOT NULL DEFAULT 0'];
+    foreach ($add as $c => $def) if (!in_array($c, $cols, true)) $db->exec("ALTER TABLE users ADD COLUMN $c $def");
 } catch (Throwable $e) { /* tablo yoksa durum sayfasi soyler */ }
+
+// ── E-posta (SMTP) ── smtp.php varsa kullanilir (InfinityFree'de mail() kapali)
+$smtpFile = __DIR__ . '/smtp.php';
+$smtp = is_file($smtpFile) ? (require $smtpFile) : [];
+function smtpReady(array $smtp): bool {
+    return !empty($smtp['smtp_user']) && !empty($smtp['smtp_pass']) && strpos((string)$smtp['smtp_pass'], 'BURAYA') === false;
+}
+
+/** Kucuk SMTP istemcisi (Gmail: smtp.gmail.com 465 ssl / 587 tls). Hata varsa metnini dondurur. */
+function smtpSend(array $smtp, string $to, string $subject, string $text, string $html): ?string {
+    $host = (string)($smtp['smtp_host'] ?? 'smtp.gmail.com');
+    $port = (int)($smtp['smtp_port'] ?? 465);
+    $secure = (string)($smtp['smtp_secure'] ?? ($port === 465 ? 'ssl' : 'tls'));
+    $user = (string)$smtp['smtp_user'];
+    $from = (string)($smtp['from_email'] ?? $user);
+    $fromName = (string)($smtp['from_name'] ?? 'JARVIS');
+    $fp = @stream_socket_client(($secure === 'ssl' ? 'ssl://' : 'tcp://') . "$host:$port", $errno, $errstr, 20);
+    if (!$fp) return "SMTP sunucusuna baglanilamadi ($errstr)";
+    stream_set_timeout($fp, 20);
+    $read = function () use ($fp): string {
+        $data = '';
+        while (($line = fgets($fp, 1024)) !== false) { $data .= $line; if (strlen($line) < 4 || $line[3] === ' ') break; }
+        return $data;
+    };
+    $cmd = function (?string $c, int $expect) use ($fp, $read): string {
+        if ($c !== null) fwrite($fp, $c . "\r\n");
+        $r = $read();
+        if ((int)substr($r, 0, 3) !== $expect) throw new RuntimeException(trim($r) ?: 'yanit yok');
+        return $r;
+    };
+    $enc = fn(string $s): string => '=?UTF-8?B?' . base64_encode($s) . '?=';
+    try {
+        $cmd(null, 220);
+        $cmd('EHLO jarvis.local', 250);
+        if ($secure === 'tls') {
+            $cmd('STARTTLS', 220);
+            if (!stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) throw new RuntimeException('TLS acilamadi');
+            $cmd('EHLO jarvis.local', 250);
+        }
+        $cmd('AUTH LOGIN', 334);
+        $cmd(base64_encode($user), 334);
+        try { $cmd(base64_encode(str_replace(' ', '', (string)$smtp['smtp_pass'])), 235); }
+        catch (RuntimeException $e) { throw new RuntimeException('Gmail girisi reddedildi: uygulama sifresini kontrol et'); }
+        $cmd("MAIL FROM:<$from>", 250);
+        $cmd("RCPT TO:<$to>", 250);
+        $cmd('DATA', 354);
+        $b = 'b' . bin2hex(random_bytes(8));
+        $domain = substr(strrchr($from, '@') ?: '@jarvis.local', 1);
+        $msg = "Date: " . date('r') . "\r\n"
+             . "From: " . $enc($fromName) . " <$from>\r\n"
+             . "To: <$to>\r\n"
+             . "Subject: " . $enc($subject) . "\r\n"
+             . "Message-ID: <" . bin2hex(random_bytes(12)) . "@$domain>\r\n"
+             . "MIME-Version: 1.0\r\n"
+             . "Content-Type: multipart/alternative; boundary=\"$b\"\r\n\r\n"
+             . "--$b\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+             . chunk_split(base64_encode($text)) . "\r\n"
+             . "--$b\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+             . chunk_split(base64_encode($html)) . "\r\n"
+             . "--$b--\r\n";
+        $cmd($msg . '.', 250);
+        try { $cmd('QUIT', 221); } catch (Throwable $e) {}
+        fclose($fp);
+        return null;
+    } catch (Throwable $e) {
+        @fclose($fp);
+        return $e->getMessage();
+    }
+}
+
+function resetMail(string $name, string $code): array {
+    $n = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
+    $text = "Merhaba $name,\n\nJARVIS sifre sifirlama kodun: $code\n\nKod 15 dakika gecerlidir. "
+          . "Bu istegi sen yapmadiysan bu e-postayi yok say; sifren degismez.\n\nJARVIS";
+    $html = '<div style="background:#020c0c;padding:32px 16px;font-family:Consolas,Menlo,monospace">'
+          . '<div style="max-width:440px;margin:0 auto;background:#041111;border:1px solid #006a62;border-radius:14px;padding:28px;text-align:center">'
+          . '<div style="width:64px;height:64px;line-height:64px;margin:0 auto;border:2px solid #00d4c0;border-radius:50%;color:#00d4c0;font-size:28px;font-weight:bold">J</div>'
+          . '<div style="color:#00d4c0;font-size:22px;letter-spacing:6px;font-weight:bold;margin-top:12px">JARVIS</div>'
+          . '<p style="color:#d0f0ee;font-size:15px;margin:22px 0 6px">Merhaba ' . $n . ',</p>'
+          . '<p style="color:#3a8a82;font-size:13px;margin:0 0 18px">Şifre sıfırlama kodun:</p>'
+          . '<div style="display:inline-block;background:#062626;border:1px solid #00d4c0;border-radius:10px;padding:14px 22px;'
+          . 'color:#00d4c0;font-size:32px;letter-spacing:10px;font-weight:bold">' . $code . '</div>'
+          . '<p style="color:#3a8a82;font-size:12px;margin:18px 0 0">Kod 15 dakika geçerlidir.<br>'
+          . 'Bu isteği sen yapmadıysan bu e-postayı yok say; şifren değişmez.</p></div></div>';
+    return [$text, $html];
+}
 
 /** Kurtarma kodu: XXXX-XXXX-XXXX (karisan harfler yok). Veritabaninda yalnizca ozeti tutulur. */
 function newRecovery(PDO $db, int $uid): string {
@@ -71,6 +159,7 @@ if ($isGet) {
     $missing = array_values(array_diff($need, $have));
     out(['ok' => !$missing, 'service' => 'JARVIS API', 'database' => 'bagli',
          'tables' => $missing ? ('Eksik tablolar: ' . implode(', ', $missing) . ' (schema.sql ice aktarilmali)') : 'tamam',
+         'eposta' => smtpReady($smtp) ? 'ayarli (sifremi unuttum aktif)' : 'ayarlanmamis (smtp.php)',
          'php' => PHP_VERSION]);
 }
 
@@ -150,8 +239,35 @@ switch ($action) {
         $u = requireUser($db);
         out(['ok' => true, 'recovery_code' => newRecovery($db, (int)$u['id'])]);
     }
-    case 'reset_password': {
+    case 'reset_request': {
+        // Sifremi unuttum: e-postaya 6 haneli kod gonder
         $email = strtolower(trim((string)($in['email'] ?? '')));
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) fail('Gecerli bir e-posta gir');
+        if (!smtpReady($smtp)) fail('Sunucuda e-posta gonderimi ayarlanmamis (smtp.php)', 503);
+        if (tooManyAttempts($db, $ip)) fail('Cok fazla deneme, 15 dakika sonra dene', 429);
+        $st = $db->prepare('SELECT * FROM users WHERE email = ?');
+        $st->execute([$email]);
+        $u = $st->fetch();
+        if (!$u) {
+            $db->prepare('INSERT INTO login_attempts (ip) VALUES (?)')->execute([$ip]);
+            fail('Bu e-postayla kayitli hesap yok', 404);
+        }
+        $now = time();
+        if (!empty($u['reset_sent']) && $now - (int)$u['reset_sent'] < 60) {
+            fail('Kod az once gonderildi, ' . (60 - ($now - (int)$u['reset_sent'])) . ' sn sonra tekrar dene', 429);
+        }
+        $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        [$text, $html] = resetMail((string)$u['name'], $code);
+        $err = smtpSend($smtp, $email, 'JARVIS şifre sıfırlama kodu: ' . $code, $text, $html);
+        if ($err !== null) fail('E-posta gonderilemedi: ' . $err, 502);
+        $db->prepare('UPDATE users SET reset_hash = ?, reset_expires = ?, reset_sent = ?, reset_tries = 0 WHERE id = ?')
+           ->execute([password_hash($code, PASSWORD_DEFAULT), $now + 900, $now, (int)$u['id']]);
+        out(['ok' => true, 'message' => 'Kod e-postana gonderildi']);
+    }
+    case 'reset_password': {
+        // Ya e-postadaki 6 haneli kod (email_code) ya da kurtarma kodu (recovery_code)
+        $email = strtolower(trim((string)($in['email'] ?? '')));
+        $emailCode = preg_replace('/\D/', '', (string)($in['email_code'] ?? ''));
         $code = normRecovery((string)($in['recovery_code'] ?? ''));
         $pass = (string)($in['new_password'] ?? '');
         if (strlen($pass) < 8) fail('Yeni sifre en az 8 karakter olmali');
@@ -159,7 +275,18 @@ switch ($action) {
         $st = $db->prepare('SELECT * FROM users WHERE email = ?');
         $st->execute([$email]);
         $u = $st->fetch();
-        if (!$u || empty($u['recovery_hash']) || !password_verify($code, $u['recovery_hash'])) {
+        if ($emailCode !== '') {
+            if (!$u || empty($u['reset_hash'])) fail('Once e-postana kod iste', 400);
+            if ((int)$u['reset_expires'] < time()) fail('Kodun suresi doldu, yeni kod iste', 410);
+            if ((int)$u['reset_tries'] >= 5) fail('Cok fazla yanlis kod, yeni kod iste', 429);
+            if (!password_verify($emailCode, $u['reset_hash'])) {
+                $db->prepare('UPDATE users SET reset_tries = reset_tries + 1 WHERE id = ?')->execute([(int)$u['id']]);
+                $db->prepare('INSERT INTO login_attempts (ip) VALUES (?)')->execute([$ip]);
+                fail('Kod hatali', 401);
+            }
+            $db->prepare('UPDATE users SET reset_hash = NULL, reset_expires = NULL, reset_tries = 0 WHERE id = ?')
+               ->execute([(int)$u['id']]);
+        } elseif (!$u || empty($u['recovery_hash']) || !password_verify($code, $u['recovery_hash'])) {
             $db->prepare('INSERT INTO login_attempts (ip) VALUES (?)')->execute([$ip]);
             fail('E-posta veya kurtarma kodu hatali', 401);
         }

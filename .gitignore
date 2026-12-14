@@ -11,3 +11,4 @@ captures/
 !dist/*.apk
 .kotlin/
 server/config.php
+server/smtp.php

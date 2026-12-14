@@ -172,8 +172,20 @@ object Account {
     }
 
     /** Sifremi unuttum: e-posta + kurtarma kodu ile yeni sifre belirler ve giris yapar. */
-    fun resetPassword(email: String, code: String, newPassword: String): Result = authenticate("reset_password",
-        JSONObject().put("email", email.trim()).put("recovery_code", code.trim()).put("new_password", newPassword))
+    fun resetPassword(email: String, code: String, newPassword: String): Result {
+        val digits = code.filter { it.isDigit() }
+        val body = JSONObject().put("email", email.trim()).put("new_password", newPassword)
+        // 6 rakam = e-postadaki kod, 12 karakter = kurtarma kodu
+        if (digits.length == 6 && code.trim().replace(" ", "").length == 6) body.put("email_code", digits)
+        else body.put("recovery_code", code.trim())
+        return authenticate("reset_password", body)
+    }
+
+    /** Sifremi unuttum: hesabin e-postasina 6 haneli kod gonderir. */
+    fun requestResetCode(email: String): Result = try {
+        val js = call("reset_request", JSONObject().put("email", email.trim()), auth = false)
+        Result(true, js.optString("message", "Kod e-postana gönderildi"))
+    } catch (e: Exception) { Result(false, e.message ?: "Bağlantı hatası") }
 
     /** Girisliyken yeni kurtarma kodu uretir (eskisi gecersiz olur). */
     fun newRecoveryCode(): Result = try {
