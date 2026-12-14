@@ -269,7 +269,7 @@ class JarvisService : LifecycleService() {
             val key = AppConfig.get("gemini_api_key").trim()
             if (key.isEmpty()) {
                 setState(State.ERROR)
-                JarvisBus.log("ERR: Gemini API anahtari girilmemis. Ayarlardan gir.")
+                JarvisBus.log("ERR: Gemini API anahtari bulunamadi. Uygulamayi yeniden ac.")
                 while (AppConfig.get("gemini_api_key").isBlank() && isRunning) delay(1000)
                 continue
             }

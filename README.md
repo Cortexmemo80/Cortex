@@ -85,5 +85,5 @@ Bunun yerine git'e gitmeyen `local.properties` dosyasına ekle ve derle:
 gemini.api.key=SENIN_ANAHTARIN
 ```
 
-Böyle derlenen APK açılışta anahtar sormaz. Ayarlar'dan girilen anahtar yine önceliklidir.
+Böyle derlenen APK açılışta anahtar sormaz. Bu APK'da Ayarlar'da anahtar alanı gösterilmez.
 `dist/` içindeki APK anahtarsızdır.

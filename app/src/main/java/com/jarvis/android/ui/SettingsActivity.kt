@@ -96,11 +96,9 @@ class SettingsActivity : AppCompatActivity() {
         fun label(t: String) = col.addView(V.text(this, t, 11f, Theme.SUB).apply { setPadding(0, p / 2, 0, 4) })
         fun gap() = LinearLayout.LayoutParams(-1, -2).apply { topMargin = V.dp(this@SettingsActivity, 6f) }
 
-        section("API")
-        label("Gemini API anahtarı (zorunlu) — aistudio.google.com/apikey")
-        val gem = V.input(this, "Gemini API anahtarı", password = true).apply { setText(AppConfig.get("gemini_api_key")) }
-        col.addView(gem)
-        label("Ses")
+        // Gemini API anahtari uygulamaya gomulu; ayarlarda gosterilmez.
+        section("SES")
+        label("JARVIS'in sesi")
         val voice = Spinner(this).apply {
             adapter = ArrayAdapter(this@SettingsActivity, android.R.layout.simple_spinner_dropdown_item, AppConfig.VOICES)
             setSelection(maxOf(0, AppConfig.VOICES.indexOf(AppConfig.get("voice"))))
@@ -130,16 +128,15 @@ class SettingsActivity : AppCompatActivity() {
         col.addView(cal)
 
         col.addView(V.button(this, "💾 KAYDET") {
-            val oldKey = AppConfig.get("gemini_api_key"); val oldVoice = AppConfig.get("voice")
+            val oldVoice = AppConfig.get("voice")
             AppConfig.set(mapOf(
-                "gemini_api_key" to gem.text.toString().trim(),
                 "voice" to voice.selectedItem.toString(),
                 "youtube_api_key" to ytKey.text.toString().trim(),
                 "youtube_channel_handle" to ytHandle.text.toString().trim(),
                 "weather_location" to loc.text.toString().trim(),
                 "calendar_backend" to cal.selectedItem.toString(),
             ))
-            if (oldKey != AppConfig.get("gemini_api_key") || oldVoice != AppConfig.get("voice")) {
+            if (oldVoice != AppConfig.get("voice")) {
                 JarvisService.send(this, JarvisService.ACTION_RECONNECT)
             }
             Toast.makeText(this, "Kaydedildi", Toast.LENGTH_SHORT).show()
