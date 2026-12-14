@@ -96,41 +96,6 @@ class SettingsActivity : AppCompatActivity() {
         fun label(t: String) = col.addView(V.text(this, t, 11f, Theme.SUB).apply { setPadding(0, p / 2, 0, 4) })
         fun gap() = LinearLayout.LayoutParams(-1, -2).apply { topMargin = V.dp(this@SettingsActivity, 6f) }
 
-        col.addView(V.text(this, "⚙ AYARLAR", 18f, Theme.PRI, true))
-        col.addView(V.text(this, JarvisApp.STAMP, 10f, Theme.SUB))
-
-        section("KONTROLLER")
-        val ctl1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val ctl2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        fun clp() = LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(V.dp(this@SettingsActivity, 3f), 0, V.dp(this@SettingsActivity, 3f), 0) }
-        btnMic = V.button(this, "🎙 MIC") { JarvisService.send(this, JarvisService.ACTION_MUTE) }
-        btnPause = V.button(this, "⏸ DURAKLAT") { JarvisService.send(this, JarvisService.ACTION_PAUSE) }
-        btnCam = V.button(this, "📷 KAMERA") { toggleCamera() }
-        btnFlip = V.button(this, "⟲ KAMERA ÇEVİR") { JarvisService.send(this, JarvisService.ACTION_CAMERA_FLIP) }
-        btnScreen = V.button(this, "🖥 EKRAN") { toggleScreen() }
-        listOf(btnMic, btnPause).forEach { ctl1.addView(it, clp()) }
-        listOf(btnCam, btnFlip, btnScreen).forEach { ctl2.addView(it, clp()) }
-        col.addView(ctl1, gap()); col.addView(ctl2, gap())
-        col.addView(V.text(this, "Ana ekranda küreye dokun: mikrofonu sustur/aç · Uzun bas: duraklat/devam · " +
-            "Kamera önizlemesine dokun: kamera çevir", 10f, Theme.SUB).apply { setPadding(0, 8, 0, 0) })
-
-        label("Yazılı komut")
-        val form = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val cmd = V.input(this, "Yazılı komut gönder…")
-        fun sendCmd() {
-            val t = cmd.text.toString().trim()
-            if (t.isEmpty()) return
-            cmd.setText("")
-            JarvisService.send(this, JarvisService.ACTION_TEXT) { putExtra(JarvisService.EXTRA_TEXT, t) }
-            Toast.makeText(this, "Gönderildi", Toast.LENGTH_SHORT).show()
-        }
-        cmd.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
-        cmd.setOnEditorActionListener { _, id, _ -> if (id == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) { sendCmd(); true } else false }
-        form.addView(cmd, LinearLayout.LayoutParams(0, -2, 1f))
-        form.addView(V.button(this, "➤") { sendCmd() }.apply { setTextColor(Theme.PRI); textSize = 16f },
-            LinearLayout.LayoutParams(-2, -1).apply { leftMargin = V.dp(this@SettingsActivity, 6f) })
-        col.addView(form)
-
         section("API")
         label("Gemini API anahtarı (zorunlu) — aistudio.google.com/apikey")
         val gem = V.input(this, "Gemini API anahtarı", password = true).apply { setText(AppConfig.get("gemini_api_key")) }
@@ -223,6 +188,38 @@ class SettingsActivity : AppCompatActivity() {
                 .setNeutralButton("Temizle") { _, _ -> JarvisBus.clearLogs() }.show()
         }, gap())
 
+        section("KONTROLLER")
+        val ctl1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val ctl2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun clp() = LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(V.dp(this@SettingsActivity, 3f), 0, V.dp(this@SettingsActivity, 3f), 0) }
+        btnMic = V.button(this, "🎙 MIC") { JarvisService.send(this, JarvisService.ACTION_MUTE) }
+        btnPause = V.button(this, "⏸ DURAKLAT") { JarvisService.send(this, JarvisService.ACTION_PAUSE) }
+        btnCam = V.button(this, "📷 KAMERA") { toggleCamera() }
+        btnFlip = V.button(this, "⟲ KAMERA ÇEVİR") { JarvisService.send(this, JarvisService.ACTION_CAMERA_FLIP) }
+        btnScreen = V.button(this, "🖥 EKRAN") { toggleScreen() }
+        listOf(btnMic, btnPause).forEach { ctl1.addView(it, clp()) }
+        listOf(btnCam, btnFlip, btnScreen).forEach { ctl2.addView(it, clp()) }
+        col.addView(ctl1, gap()); col.addView(ctl2, gap())
+        col.addView(V.text(this, "Ana ekranda küreye dokun: mikrofonu sustur/aç · Uzun bas: duraklat/devam · " +
+            "Kamera önizlemesine dokun: kamera çevir", 10f, Theme.SUB).apply { setPadding(0, 8, 0, 0) })
+
+        label("Yazılı komut")
+        val form = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val cmd = V.input(this, "Yazılı komut gönder…")
+        fun sendCmd() {
+            val t = cmd.text.toString().trim()
+            if (t.isEmpty()) return
+            cmd.setText("")
+            JarvisService.send(this, JarvisService.ACTION_TEXT) { putExtra(JarvisService.EXTRA_TEXT, t) }
+            Toast.makeText(this, "Gönderildi", Toast.LENGTH_SHORT).show()
+        }
+        cmd.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
+        cmd.setOnEditorActionListener { _, id, _ -> if (id == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) { sendCmd(); true } else false }
+        form.addView(cmd, LinearLayout.LayoutParams(0, -2, 1f))
+        form.addView(V.button(this, "➤") { sendCmd() }.apply { setTextColor(Theme.PRI); textSize = 16f },
+            LinearLayout.LayoutParams(-2, -1).apply { leftMargin = V.dp(this@SettingsActivity, 6f) })
+        col.addView(form)
+
         section("JARVIS")
         col.addView(V.button(this, "⟳ Yeniden bağlan") { JarvisService.send(this, JarvisService.ACTION_RECONNECT) }, gap())
         col.addView(V.button(this, "⏻ JARVIS'i tamamen kapat") {
@@ -231,6 +228,7 @@ class SettingsActivity : AppCompatActivity() {
         col.addView(V.text(this, "\nİpucu: Bildirimdeki düğmelerle JARVIS'i başka uygulamadayken de susturabilir veya duraklatabilirsin.",
             10f, Theme.SUB).apply { gravity = Gravity.START })
 
+        col.addView(V.text(this, "\n${JarvisApp.STAMP}", 10f, Theme.SUB))
         setContentView(scroll)
         observeControls()
     }

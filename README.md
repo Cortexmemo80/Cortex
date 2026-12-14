@@ -51,7 +51,7 @@ Arayüz: aynı turkuaz HUD. Ana ekranda yalnızca durum renkli orb (yeşil
 dinliyor, mavi konuşuyor, sarı düşünüyor, kırmızı hata) ve hemen altında durum
 yazısı var. Küreye **dokun** = mikrofonu sustur/aç, **uzun bas** = duraklat/devam.
 MIC / DURAKLAT / KAMERA / KAMERA ÇEVİR / EKRAN düğmeleri, yazılı komut kutusu
-ve günlük **⚙ Ayarlar** içindedir. Fiziksel klavyede F4/F5/F6 kısayolları da çalışır.
+ve günlük **⚙ Ayarlar**ın alt kısmındadır (KONTROLLER). Fiziksel klavyede F4/F5/F6 kısayolları da çalışır.
 JARVIS başka uygulamadayken ve ekran kapalıyken de dinler; bildirimden
 susturulabilir, duraklatılabilir veya kapatılabilir.
 
