@@ -69,14 +69,14 @@ object YouTubeStats {
 
     fun report(query: String?, handle: String?, videoLimit: Int): String {
         val key = AppConfig.get("youtube_api_key").trim()
-        if (key.isEmpty()) return "YouTube istatistikleri icin once YouTube API Key gerekli. Ayarlar icinden YouTube API anahtarini gir."
+        if (key.isEmpty()) return "YouTube kanal raporu bu surumde kapali: YouTube API anahtari ayarlanmamis."
         return try {
             val (filter, ref) = normalizeRef(handle ?: "")
-                ?: throw RuntimeException("YouTube kanal handle'i ayarlanmamis. Ayarlardan @handle gir.")
+                ?: throw RuntimeException("Hangi kanal? Kanalin @handle adini soyle.")
             val items = api("channels", mapOf("part" to "snippet,statistics,contentDetails", filter to ref, "maxResults" to "1"), key)
                 .optJSONArray("items")
             if (items == null || items.length() == 0)
-                throw RuntimeException("YouTube kanalini bulamadim. Ayarlardaki kanal handle alanina '$ref' benzeri bir deger gir.")
+                throw RuntimeException("YouTube kanalini bulamadim. Kanal adini '@kanaladi' biciminde tekrar soyle.")
             val ch = items.getJSONObject(0)
             val sn = ch.optJSONObject("snippet") ?: JSONObject()
             val st = ch.optJSONObject("statistics") ?: JSONObject()

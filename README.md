@@ -51,8 +51,8 @@ Arayüz: aynı turkuaz HUD. Ana ekranda yalnızca durum renkli orb (yeşil
 dinliyor, mavi konuşuyor, sarı düşünüyor, kırmızı hata) ve hemen altında durum
 yazısı var. Küreye **dokun** = mikrofonu sustur/aç, **uzun bas** = duraklat/devam.
 **Durum yazısına dokun** = yazılı komut. Kamera sesle açılır/kapanır, önizlemeye
-dokununca ön/arka değişir. Ayarlar kategorilere ayrılmıştır: Ses, Hava Durumu,
-Takvim, YouTube, İzinler, Hafıza & Günlük, JARVIS. Fiziksel klavyede F4/F5/F6 kısayolları da çalışır.
+dokununca ön/arka değişir. Ayarlar kategorilere ayrılmıştır: Ses, Hava Durumu & Takvim; İzinler;
+Hafıza & Günlük; JARVIS. (YouTube kanal raporu ayarı uygulamada gösterilmez.) Fiziksel klavyede F4/F5/F6 kısayolları da çalışır.
 JARVIS başka uygulamadayken ve ekran kapalıyken de dinler; bildirimden
 susturulabilir, duraklatılabilir veya kapatılabilir.
 

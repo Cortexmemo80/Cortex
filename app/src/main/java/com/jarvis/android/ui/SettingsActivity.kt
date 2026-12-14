@@ -46,10 +46,7 @@ class SettingsActivity : AppCompatActivity() {
         private data class Cat(val id: String, val icon: String, val title: String, val desc: String)
 
         private val CATS = listOf(
-            Cat("voice", "🔊", "Ses", "JARVIS'in konuşma sesi"),
-            Cat("weather", "🌤", "Hava Durumu", "Konum (boş = otomatik)"),
-            Cat("calendar", "📅", "Takvim", "Telefon takvimi veya JARVIS yerel takvimi"),
-            Cat("youtube", "▶", "YouTube", "Kanal raporu için API anahtarı ve kanal"),
+            Cat("general", "🎛", "Ses, Hava Durumu & Takvim", "Konuşma sesi, hava konumu, takvim seçimi"),
             Cat("perms", "🔐", "İzinler", "Mikrofon, kamera, takvim, rehber, ekran paylaşımı…"),
             Cat("memory", "🧠", "Hafıza & Günlük", "JARVIS'in hatırladıkları ve geçmiş"),
             Cat("jarvis", "⏻", "JARVIS", "Yeniden bağlan, kapat, kullanım ipuçları"),
@@ -84,10 +81,7 @@ class SettingsActivity : AppCompatActivity() {
         scroll.addView(col)
 
         when (intent.getStringExtra(EXTRA_CAT)) {
-            "voice" -> pageVoice()
-            "weather" -> pageWeather()
-            "calendar" -> pageCalendar()
-            "youtube" -> pageYoutube()
+            "general" -> pageGeneral()
             "perms" -> pagePerms()
             "memory" -> pageMemory()
             "jarvis" -> pageJarvis()
@@ -148,53 +142,35 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     // ── Kategoriler ───────────────────────────────────────────────────────
-    private fun pageVoice() {
-        title("🔊", "Ses")
-        label("JARVIS'in sesi")
+    private fun pageGeneral() {
+        title("🎛", "Ses, Hava Durumu & Takvim")
+
+        label("🔊 JARVIS'in sesi")
         val voice = spinner(AppConfig.VOICES, AppConfig.get("voice"))
         col.addView(voice)
-        saveButton {
-            val old = AppConfig.get("voice")
-            AppConfig.set(mapOf("voice" to voice.selectedItem.toString()))
-            if (old != AppConfig.get("voice")) JarvisService.send(this, JarvisService.ACTION_RECONNECT)
-        }
-    }
 
-    private fun pageWeather() {
-        title("🌤", "Hava Durumu")
-        label("Hava durumu konumu (boş = bulunduğun şehir otomatik bulunur)")
+        label("🌤 Hava durumu konumu (boş = bulunduğun şehir otomatik bulunur)")
         val loc = V.input(this, "Örn. Ankara").apply { setText(AppConfig.get("weather_location")) }
         col.addView(loc)
-        saveButton { AppConfig.set(mapOf("weather_location" to loc.text.toString().trim())) }
-    }
 
-    private fun pageCalendar() {
-        title("📅", "Takvim")
-        label("auto = takvim izni varsa telefon takvimi, yoksa JARVIS yerel takvimi\n" +
-            "device = her zaman telefon takvimi · local = her zaman JARVIS yerel takvimi")
+        label("📅 Takvim — auto: izin varsa telefon takvimi, yoksa JARVIS yerel takvimi · " +
+            "device: her zaman telefon takvimi · local: her zaman JARVIS yerel takvimi")
         val backends = listOf("auto", "device", "local")
         val cal = spinner(backends, AppConfig.get("calendar_backend"))
         col.addView(cal)
-        saveButton { AppConfig.set(mapOf("calendar_backend" to cal.selectedItem.toString())) }
+
+        saveButton {
+            val old = AppConfig.get("voice")
+            AppConfig.set(mapOf(
+                "voice" to voice.selectedItem.toString(),
+                "weather_location" to loc.text.toString().trim(),
+                "calendar_backend" to cal.selectedItem.toString(),
+            ))
+            if (old != AppConfig.get("voice")) JarvisService.send(this, JarvisService.ACTION_RECONNECT)
+        }
         add(V.button(this, "📅 Takvim iznini ver") {
             permLauncher.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
         })
-    }
-
-    private fun pageYoutube() {
-        title("▶", "YouTube")
-        label("YouTube Data API anahtarı (kanal raporu için, isteğe bağlı)")
-        val ytKey = V.input(this, "YouTube API anahtarı", password = true).apply { setText(AppConfig.get("youtube_api_key")) }
-        col.addView(ytKey)
-        label("Kanal handle'ı (örn. @kanalim)")
-        val ytHandle = V.input(this, "@handle").apply { setText(AppConfig.get("youtube_channel_handle")) }
-        col.addView(ytHandle)
-        saveButton {
-            AppConfig.set(mapOf(
-                "youtube_api_key" to ytKey.text.toString().trim(),
-                "youtube_channel_handle" to ytHandle.text.toString().trim(),
-            ))
-        }
     }
 
     private fun pagePerms() {
