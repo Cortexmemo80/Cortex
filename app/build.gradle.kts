@@ -8,6 +8,9 @@ val localProps = Properties().apply {
 }
 val embeddedGeminiKey: String =
     (localProps.getProperty("gemini.api.key") ?: System.getenv("GEMINI_API_KEY") ?: "").trim()
+// Hesap sunucusu (server/api.php'nin https adresi). Bos ise uygulamada girilir.
+val accountServerUrl: String =
+    (localProps.getProperty("account.server.url") ?: System.getenv("JARVIS_ACCOUNT_SERVER") ?: "").trim()
 
 plugins {
     id("com.android.application")
@@ -25,6 +28,7 @@ android {
         versionCode = 1
         versionName = "3.2-android"
         buildConfigField("String", "EMBEDDED_GEMINI_KEY", "\"$embeddedGeminiKey\"")
+        buildConfigField("String", "ACCOUNT_SERVER_URL", "\"$accountServerUrl\"")
     }
 
     buildTypes {

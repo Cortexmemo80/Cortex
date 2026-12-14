@@ -45,7 +45,10 @@ object Social {
     fun installedPackage(ctx: Context, p: Platform): String? = p.packages.firstOrNull { Launcher.isInstalled(ctx, it) }
 
     fun isLinked(p: Platform): Boolean = AppConfig.get("linked_${p.id}") == "1"
-    fun setLinked(p: Platform, on: Boolean) = AppConfig.set(mapOf("linked_${p.id}" to if (on) "1" else "0"))
+    fun setLinked(p: Platform, on: Boolean) {
+        AppConfig.set(mapOf("linked_${p.id}" to if (on) "1" else "0"))
+        com.jarvis.android.core.Account.schedulePush()
+    }
 
     // ── Kisiler ───────────────────────────────────────────────────────────
     private fun key(p: Platform, name: String) =

@@ -31,6 +31,33 @@ object V {
         setOnClickListener { onClick() }
     }
 
+    /** Dolu, belirgin ana eylem dugmesi. */
+    fun primary(ctx: Context, s: String, onClick: () -> Unit) = Button(ctx).apply {
+        text = s; textSize = 13f; isAllCaps = false; typeface = Typeface.create(MONO, Typeface.BOLD)
+        setTextColor(Theme.BG)
+        background = GradientDrawable().apply { setColor(Theme.PRI); cornerRadius = dp(ctx, 8f).toFloat() }
+        minHeight = 0; minimumHeight = 0; minWidth = 0; minimumWidth = 0
+        setPadding(dp(ctx, 12f), dp(ctx, 13f), dp(ctx, 12f), dp(ctx, 13f))
+        stateListAnimator = null
+        setOnClickListener { onClick() }
+    }
+
+    /** Bas harflerden yuvarlak profil rozeti. */
+    fun avatar(ctx: Context, name: String, sizeDp: Float = 52f) = TextView(ctx).apply {
+        val initials = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2)
+            .joinToString("") { it.first().uppercase() }
+        text = initials.ifEmpty { "👤" }
+        textSize = if (initials.isEmpty()) 22f else 18f
+        typeface = Typeface.create(MONO, Typeface.BOLD)
+        setTextColor(Theme.PRI); gravity = Gravity.CENTER
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL; setColor(android.graphics.Color.parseColor("#062626"))
+            setStroke(dp(ctx, 2f), Theme.PRI)
+        }
+        val px = dp(ctx, sizeDp)
+        layoutParams = android.widget.LinearLayout.LayoutParams(px, px)
+    }
+
     fun setActive(b: Button, active: Boolean, activeColor: Int = Theme.PRI) {
         b.setTextColor(if (active) activeColor else Theme.SUB)
         b.background = box(b.context, if (active) android.graphics.Color.parseColor("#082020") else Theme.PANEL,

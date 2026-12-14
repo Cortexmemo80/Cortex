@@ -3,6 +3,7 @@ package com.jarvis.android.ui
 import android.Manifest
 import android.app.AlarmManager
 import android.content.Intent
+import android.graphics.Color
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -27,6 +28,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.jarvis.android.JarvisApp
+import com.jarvis.android.core.Account
 import com.jarvis.android.core.AppConfig
 import com.jarvis.android.core.JarvisBus
 import com.jarvis.android.core.MemoryManager
@@ -42,6 +44,7 @@ class SettingsActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_CAT = "cat"
+        const val EXTRA_REGISTER = "register"
 
         private data class Cat(val id: String, val icon: String, val title: String, val desc: String)
 
@@ -163,6 +166,7 @@ class SettingsActivity : AppCompatActivity() {
         when (intent.getStringExtra(EXTRA_CAT)) {
             "general" -> pageGeneral()
             "accounts" -> pageAccounts()
+            "login" -> pageLogin()
             "memory" -> pageMemory()
             "jarvis" -> pageJarvis()
             else -> pageRoot()
@@ -193,12 +197,21 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun saveButton(onSave: () -> Unit) = add(V.button(this, "💾 KAYDET") {
-        onSave(); Toast.makeText(this, "Kaydedildi", Toast.LENGTH_SHORT).show()
+        onSave(); Account.schedulePush(); Toast.makeText(this, "Kaydedildi", Toast.LENGTH_SHORT).show()
     }.apply { setTextColor(Theme.PRI); textSize = 14f })
 
     // ── Ana sayfa: kategori listesi ───────────────────────────────────────
     private fun pageRoot() {
         title("⚙", "AYARLAR")
+        accountBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(accountBox, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = pad / 2 })
+        renderAccountCard()
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { Account.user.collect { renderAccountCard() } }
+                launch { Account.syncStatus.collect { s -> syncLine?.text = s.ifBlank { "Bulut eşitleme açık" } } }
+            }
+        }
         for (c in CATS) {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -222,6 +235,204 @@ class SettingsActivity : AppCompatActivity() {
         }
         col.addView(V.text(this, "\n${JarvisApp.STAMP}", 10f, Theme.SUB).apply { gravity = Gravity.CENTER },
             LinearLayout.LayoutParams(-1, -2))
+    }
+
+    // ── Hesap kutusu ──────────────────────────────────────────────────────
+    private var accountBox: LinearLayout? = null
+    private var syncLine: TextView? = null
+
+    private fun openLogin(register: Boolean = false) = startActivity(
+        Intent(this, SettingsActivity::class.java).putExtra(EXTRA_CAT, "login").putExtra(EXTRA_REGISTER, register))
+
+    private fun renderAccountCard() {
+        val box = accountBox ?: return
+        box.removeAllViews()
+        syncLine = null
+        val u = Account.user.value
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = V.box(context, Color.parseColor("#051717"), if (u != null) Theme.MID else Theme.DIM, 12f)
+            setPadding(pad, pad, pad, pad)
+        }
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        top.addView(V.avatar(this, u?.name ?: ""))
+        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad * 3 / 4, 0, 0, 0) }
+        if (u != null) {
+            texts.addView(V.text(this, u.name.ifBlank { "JARVIS kullanıcısı" }, 16f, Theme.YOU, true))
+            texts.addView(V.text(this, u.email, 11f, Theme.SUB))
+            val st = V.text(this, Account.syncStatus.value.ifBlank { "Bulut eşitleme açık" }, 10f, Theme.GREEN)
+                .apply { setPadding(0, V.dp(context, 4f), 0, 0) }
+            syncLine = st
+            texts.addView(st)
+        } else {
+            texts.addView(V.text(this, "JARVIS Hesabı", 16f, Theme.YOU, true))
+            texts.addView(V.text(this, "Giriş yap; hafızan, kişilerin ve ayarların\ntüm cihazlarında eşitlensin.", 10f, Theme.SUB))
+        }
+        top.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+        card.addView(top)
+
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val lp = { w: Float -> LinearLayout.LayoutParams(0, -2, w).apply { topMargin = pad * 3 / 4 } }
+        if (u != null) {
+            actions.addView(V.button(this, "⟳  Şimdi eşitle") { runAccount { Account.syncNow() } }
+                .apply { setTextColor(Theme.PRI) }, lp(1f).apply { marginEnd = pad / 2 })
+            actions.addView(V.button(this, "Çıkış yap") {
+                AlertDialog.Builder(this).setTitle("Çıkış yap")
+                    .setMessage("Hesabından çıkılsın mı? Telefondaki hafıza silinmez.")
+                    .setPositiveButton("Çıkış yap") { _, _ -> runAccount { Account.logout() } }
+                    .setNegativeButton("Vazgeç", null).show()
+            }.apply { setTextColor(Theme.RED) }, lp(1f))
+            card.addView(actions)
+        } else {
+            card.addView(V.primary(this, "GİRİŞ YAP") { openLogin() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad })
+            card.addView(V.text(this, "Hesabın yok mu?  Kayıt ol ›", 11f, Theme.PRI).apply {
+                gravity = Gravity.CENTER; setPadding(0, pad * 3 / 4, 0, 0)
+                setOnClickListener { openLogin(register = true) }
+            }, LinearLayout.LayoutParams(-1, -2))
+        }
+        box.addView(card)
+    }
+
+    private fun runAccount(block: () -> Account.Result) {
+        Toast.makeText(this, "Lütfen bekle…", Toast.LENGTH_SHORT).show()
+        lifecycleScope.launch {
+            val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { block() }
+            Toast.makeText(this@SettingsActivity, r.message, Toast.LENGTH_LONG).show()
+            renderAccountCard()
+        }
+    }
+
+    // ── Giris / Kayit sayfasi ─────────────────────────────────────────────
+    private fun pageLogin() {
+        var register = intent.getBooleanExtra(EXTRA_REGISTER, false)
+        col.removeAllViews()
+        col.addView(V.text(this, "‹", 26f, Theme.PRI, true).apply { setOnClickListener { finish() } })
+        col.addView(V.avatar(this, "", 72f).apply { text = "J"; textSize = 30f },
+            LinearLayout.LayoutParams(V.dp(this, 72f), V.dp(this, 72f)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = pad })
+        col.addView(V.text(this, "JARVIS", 26f, Theme.PRI, true).apply { gravity = Gravity.CENTER; letterSpacing = 0.3f },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad / 2 })
+        val subtitle = V.text(this, "", 12f, Theme.SUB).apply { gravity = Gravity.CENTER }
+        col.addView(subtitle, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = pad })
+
+        // Giris | Kayit sekmesi
+        val tabs = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = V.box(context, Theme.PANEL, Theme.DIM, 10f)
+            setPadding(V.dp(context, 4f), V.dp(context, 4f), V.dp(context, 4f), V.dp(context, 4f))
+        }
+        val tLogin = V.text(this, "Giriş yap", 13f, Theme.SUB, true).apply { gravity = Gravity.CENTER; setPadding(0, pad / 2, 0, pad / 2) }
+        val tReg = V.text(this, "Kayıt ol", 13f, Theme.SUB, true).apply { gravity = Gravity.CENTER; setPadding(0, pad / 2, 0, pad / 2) }
+        tabs.addView(tLogin, LinearLayout.LayoutParams(0, -2, 1f))
+        tabs.addView(tReg, LinearLayout.LayoutParams(0, -2, 1f))
+        add(tabs)
+
+        val name = V.input(this, "Ad Soyad")
+        val email = V.input(this, "E-posta").apply {
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        }
+        val pass = V.input(this, "Şifre", password = true)
+        val pass2 = V.input(this, "Şifre (tekrar)", password = true)
+        val nameLbl = V.text(this, "AD SOYAD", 10f, Theme.SUB, true)
+        val pass2Lbl = V.text(this, "ŞİFRE TEKRAR", 10f, Theme.SUB, true)
+        val fieldLp = { LinearLayout.LayoutParams(-1, -2).apply { topMargin = V.dp(this@SettingsActivity, 4f) } }
+        val lblLp = { LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad * 3 / 4 } }
+        col.addView(nameLbl, lblLp()); col.addView(name, fieldLp())
+        col.addView(V.text(this, "E-POSTA", 10f, Theme.SUB, true), lblLp()); col.addView(email, fieldLp())
+        col.addView(V.text(this, "ŞİFRE", 10f, Theme.SUB, true), lblLp()); col.addView(pass, fieldLp())
+        col.addView(pass2Lbl, lblLp()); col.addView(pass2, fieldLp())
+        val showPass = android.widget.CheckBox(this).apply {
+            text = "Şifreyi göster"; textSize = 11f; setTextColor(Theme.SUB); typeface = V.MONO
+            buttonTintList = android.content.res.ColorStateList.valueOf(Theme.PRI)
+            setOnCheckedChangeListener { _, on ->
+                val t = android.text.InputType.TYPE_CLASS_TEXT or
+                    (if (on) android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD else android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD)
+                listOf(pass, pass2).forEach { it.inputType = t; it.typeface = V.MONO; it.setSelection(it.text.length) }
+            }
+        }
+        col.addView(showPass)
+
+        val err = V.text(this, "", 11f, Theme.RED).apply { visibility = View.GONE }
+        col.addView(err, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad / 2 })
+        val go = V.primary(this, "") {}
+        col.addView(go, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad })
+
+        // Sunucu adresi (MySQL'e baglanan api.php)
+        val serverInput = V.input(this, "https://alanadin.com/jarvis/api.php").apply {
+            setText(Account.serverUrl())
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
+        }
+        val serverBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        serverBox.addView(V.text(this, "SUNUCU (MySQL API)", 10f, Theme.SUB, true))
+        serverBox.addView(serverInput, fieldLp())
+        serverBox.addView(V.text(this, "server/api.php dosyasını yüklediğin adres. Ayrıntı README'de.", 10f, Theme.SUB)
+            .apply { setPadding(0, V.dp(context, 4f), 0, 0) })
+        val serverToggle = V.text(this, "", 11f, Theme.SUB).apply { gravity = Gravity.CENTER; setPadding(0, pad, 0, 0) }
+        fun renderServer() {
+            val url = Account.normalizeServer(serverInput.text.toString())
+            val host = try { Uri.parse(url).host ?: "" } catch (_: Exception) { "" }
+            serverToggle.text = if (host.isBlank()) "⚙ Sunucu ayarla" else "🔒 Sunucu: $host  ·  değiştir"
+        }
+        serverBox.visibility = if (Account.serverUrl().isBlank()) View.VISIBLE else View.GONE
+        serverToggle.setOnClickListener {
+            serverBox.visibility = if (serverBox.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        }
+        renderServer()
+        col.addView(serverToggle, LinearLayout.LayoutParams(-1, -2))
+        col.addView(serverBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad / 2 })
+
+        col.addView(V.text(this,
+            "🔒 Şifren telefonda saklanmaz, sunucuda yalnızca şifrelenmiş özeti tutulur. Bağlantı HTTPS ile " +
+            "şifrelenir. Gemini API anahtarın hiçbir zaman sunucuya gönderilmez.", 10f, Theme.SUB).apply {
+            gravity = Gravity.CENTER; setPadding(0, pad, 0, 0)
+        }, LinearLayout.LayoutParams(-1, -2))
+
+        fun renderMode() {
+            subtitle.text = if (register) "Yeni hesap oluştur" else "Hesabına giriş yap"
+            go.text = if (register) "HESAP OLUŞTUR" else "GİRİŞ YAP"
+            listOf(name, nameLbl, pass2, pass2Lbl).forEach { it.visibility = if (register) View.VISIBLE else View.GONE }
+            for ((t, on) in listOf(tLogin to !register, tReg to register)) {
+                t.setTextColor(if (on) Theme.BG else Theme.SUB)
+                t.background = if (on) android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Theme.PRI); cornerRadius = V.dp(this@SettingsActivity, 8f).toFloat()
+                } else null
+            }
+            err.visibility = View.GONE
+        }
+        tLogin.setOnClickListener { register = false; renderMode() }
+        tReg.setOnClickListener { register = true; renderMode() }
+        renderMode()
+
+        go.setOnClickListener {
+            fun showErr(m: String) { err.text = m; err.visibility = View.VISIBLE }
+            val server = Account.normalizeServer(serverInput.text.toString())
+            val e = email.text.toString().trim()
+            val p1 = pass.text.toString()
+            when {
+                server.isBlank() -> { serverBox.visibility = View.VISIBLE; return@setOnClickListener showErr("Sunucu adresini gir.") }
+                !server.startsWith("https://") -> { serverBox.visibility = View.VISIBLE; return@setOnClickListener showErr("Sunucu adresi https:// ile başlamalı.") }
+                !android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches() -> return@setOnClickListener showErr("Geçerli bir e-posta gir.")
+                p1.length < 8 -> return@setOnClickListener showErr("Şifre en az 8 karakter olmalı.")
+                register && name.text.isBlank() -> return@setOnClickListener showErr("Adını gir.")
+                register && p1 != pass2.text.toString() -> return@setOnClickListener showErr("Şifreler aynı değil.")
+            }
+            AppConfig.set(mapOf("account_server" to server))
+            serverInput.setText(server); renderServer()
+            err.visibility = View.GONE
+            go.isEnabled = false; go.alpha = 0.6f
+            go.text = if (register) "Hesap oluşturuluyor…" else "Giriş yapılıyor…"
+            val regNow = register
+            val n = name.text.toString()
+            lifecycleScope.launch {
+                val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    if (regNow) Account.register(n, e, p1) else Account.login(e, p1)
+                }
+                go.isEnabled = true; go.alpha = 1f; renderMode()
+                if (r.ok) {
+                    Toast.makeText(this@SettingsActivity, r.message, Toast.LENGTH_LONG).show()
+                    finish()
+                } else showErr(r.message)
+            }
+        }
     }
 
     // ── Kategoriler ───────────────────────────────────────────────────────

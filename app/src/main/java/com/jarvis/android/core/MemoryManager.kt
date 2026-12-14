@@ -9,6 +9,10 @@ object MemoryManager {
     private lateinit var file: File
     private val lock = Any()
 
+    /** Hafiza degisince cagrilir (hesap senkronizasyonu icin). */
+    @Volatile var onChange: (() -> Unit)? = null
+    private fun changed() { try { onChange?.invoke() } catch (_: Exception) {} }
+
     fun init(context: Context) {
         file = File(context.filesDir, "memory/memory.json")
     }
@@ -18,7 +22,7 @@ object MemoryManager {
     fun update(data: JSONObject) = synchronized(lock) {
         val mem = JsonFiles.readObject(file)
         deepMerge(mem, data)
-        JsonFiles.write(file, mem)
+        JsonFiles.write(file, mem); changed()
     }
 
     private fun deepMerge(base: JSONObject, update: JSONObject) {
@@ -58,7 +62,7 @@ object MemoryManager {
             if (bucket != null && bucket.has(key)) {
                 bucket.remove(key)
                 if (bucket.length() == 0) mem.remove(category)
-                JsonFiles.write(file, mem)
+                JsonFiles.write(file, mem); changed()
                 return "$category/$key hafizadan kaldirildi."
             }
             return "Bu hafiza kaydini bulamadim."
@@ -71,7 +75,7 @@ object MemoryManager {
             val bucket = mem.opt(cat)
             if (bucket !is JSONObject) {
                 if (entryMatches(needle, cat, cat, bucket)) {
-                    mem.remove(cat); JsonFiles.write(file, mem)
+                    mem.remove(cat); JsonFiles.write(file, mem); changed()
                     return "$cat hafizadan kaldirildi."
                 }
                 continue
@@ -80,7 +84,7 @@ object MemoryManager {
                 if (entryMatches(needle, cat, itemKey, bucket.opt(itemKey))) {
                     bucket.remove(itemKey)
                     if (bucket.length() == 0) mem.remove(cat)
-                    JsonFiles.write(file, mem)
+                    JsonFiles.write(file, mem); changed()
                     return "$cat/$itemKey hafizadan kaldirildi."
                 }
             }

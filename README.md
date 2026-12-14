@@ -68,6 +68,11 @@ mesajı yazar ve Erişilebilirlik servisiyle gönderir. Uygulama arayüzü deği
 gönderim başarısız olabilir; mesaj her durumda panoya kopyalanır. TikTok ve
 YouTube (yorum) akışları deneyseldir.
 
+**👤 JARVIS Hesabı** (Ayarlar başlığının hemen altında): Giriş yap / Kayıt ol.
+Giriş yapınca hafıza (kayıtlı kişiler dahil), genel ayarlar ve bağlı hesap
+listesi MySQL'de saklanır ve tüm cihazlarda eşitlenir; değişiklikler birkaç
+saniye içinde otomatik gönderilir. Gemini API anahtarı asla gönderilmez.
+
 Varsayılan asistan yapmak için: Ayarlar → Uygulamalar → Varsayılan
 uygulamalar → Dijital asistan → JARVIS.
 
@@ -100,3 +105,27 @@ gemini.api.key=SENIN_ANAHTARIN
 
 Böyle derlenen APK açılışta anahtar sormaz. Bu APK'da Ayarlar'da anahtar alanı gösterilmez.
 `dist/` içindeki APK anahtarsızdır.
+
+## Hesap sunucusu (MySQL)
+
+Uygulama MySQL'e doğrudan bağlanmaz: veritabanı şifresi APK'nın içine
+konursa herkes çıkarabilir. Bunun yerine `server/` klasöründeki küçük PHP API
+araya girer (PHP 7.4+ ve MySQL 5.7+/MariaDB 10.3+ olan herhangi bir hosting).
+
+1. MySQL'de bir veritabanı ve kullanıcı oluştur, `server/schema.sql` dosyasını
+   içe aktar (phpMyAdmin → İçe aktar ya da `mysql jarvis < schema.sql`).
+2. `server/config.example.php` dosyasını `config.php` olarak kopyala, MySQL
+   bilgilerini yaz. (`config.php` git'e eklenmez.)
+3. `api.php`, `config.php` ve `.htaccess` dosyalarını sunucunda bir klasöre
+   yükle, örn. `https://alanadin.com/jarvis/`. **HTTPS zorunludur.**
+4. Uygulamada ⚙ → GİRİŞ YAP → "Sunucu ayarla" kısmına
+   `https://alanadin.com/jarvis/api.php` yaz (ya da derlerken
+   `local.properties` içine `account.server.url=...` ekle, adres gömülü gelsin).
+
+Güvenlik: şifreler `password_hash` (bcrypt) ile saklanır; telefonda şifre
+değil oturum anahtarı tutulur, veritabanında anahtarın yalnızca SHA-256 özeti
+vardır; 15 dakikada 10 hatalı denemeden sonra giriş geçici olarak kilitlenir.
+
+API (`POST api.php`, JSON): `register`, `login`, `me`, `logout`, `push`,
+`pull`, `delete_account`. Eşitlenen anahtarlar: `memory`, `settings`,
+`linked_accounts`.
