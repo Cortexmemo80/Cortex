@@ -357,14 +357,14 @@ class SettingsActivity : AppCompatActivity() {
         col.addView(go, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad })
 
         // Sunucu adresi (MySQL'e baglanan api.php)
-        val serverInput = V.input(this, "https://alanadin.com/jarvis/api.php").apply {
+        val serverInput = V.input(this, "https://alanadin.com/api.php").apply {
             setText(Account.serverUrl())
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
         }
         val serverBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         serverBox.addView(V.text(this, "SUNUCU (MySQL API)", 10f, Theme.SUB, true))
         serverBox.addView(serverInput, fieldLp())
-        serverBox.addView(V.text(this, "server/api.php dosyasını yüklediğin adres. Ayrıntı README'de.", 10f, Theme.SUB)
+        serverBox.addView(V.text(this, "api.php dosyasını yüklediğin adres. Sadece alan adını yazman da yeter.", 10f, Theme.SUB)
             .apply { setPadding(0, V.dp(context, 4f), 0, 0) })
         val serverToggle = V.text(this, "", 11f, Theme.SUB).apply { gravity = Gravity.CENTER; setPadding(0, pad, 0, 0) }
         fun renderServer() {

@@ -116,10 +116,10 @@ araya girer (PHP 7.4+ ve MySQL 5.7+/MariaDB 10.3+ olan herhangi bir hosting).
    içe aktar (phpMyAdmin → İçe aktar ya da `mysql jarvis < schema.sql`).
 2. `server/config.example.php` dosyasını `config.php` olarak kopyala, MySQL
    bilgilerini yaz. (`config.php` git'e eklenmez.)
-3. `api.php`, `config.php` ve `.htaccess` dosyalarını sunucunda bir klasöre
-   yükle, örn. `https://alanadin.com/jarvis/`. **HTTPS zorunludur.**
+3. `api.php`, `config.php` ve `.htaccess` dosyalarını doğrudan `htdocs`
+   (ya da `public_html`) içine yükle. **HTTPS zorunludur.**
 4. Uygulamada ⚙ → GİRİŞ YAP → "Sunucu ayarla" kısmına
-   `https://alanadin.com/jarvis/api.php` yaz (ya da derlerken
+   `https://alanadin.com/api.php` (ya da sadece `alanadin.com`) yaz (ya da derlerken
    `local.properties` içine `account.server.url=...` ekle, adres gömülü gelsin).
 
 Güvenlik: şifreler `password_hash` (bcrypt) ile saklanır; telefonda şifre
