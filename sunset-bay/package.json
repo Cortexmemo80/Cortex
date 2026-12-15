@@ -1,0 +1,16 @@
+{
+  "name": "cortex-sunset-bay",
+  "private": true,
+  "version": "1.6.0",
+  "type": "module",
+  "description": "Cortex Sunset Bay: open-world driving game (single-file WebGL build + Android WebView wrapper)",
+  "scripts": {
+    "world": "node tools/worldgen.mjs",
+    "build": "node tools/build.mjs --minify",
+    "build:dev": "node tools/build.mjs",
+    "apk": "node tools/build.mjs --minify && bash android/build-apk.sh"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}

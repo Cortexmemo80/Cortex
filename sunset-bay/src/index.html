@@ -1,0 +1,1821 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <title>Cortex · Sunset Bay</title>
+    <style>
+      @font-face {
+  font-family: signature;
+  src: url(data:font/woff2;base64,@asset64:fonts/signature.woff2);
+}
+@font-face {
+  font-family: text;
+  font-weight: 800;
+  src: url(data:font/woff2;base64,@asset64:fonts/text-800-latin-ext.woff2);
+  unicode-range: U+0100-024F;
+}
+@font-face {
+  font-family: text;
+  font-weight: 800;
+  src: url(data:font/woff2;base64,@asset64:fonts/text-800-latin.woff2);
+}
+@font-face {
+  font-family: text;
+  font-weight: 600;
+  src: url(data:font/woff2;base64,@asset64:fonts/text-600-latin-ext.woff2);
+  unicode-range: U+0100-024F;
+}
+@font-face {
+  font-family: text;
+  font-weight: 600;
+  src: url(data:font/woff2;base64,@asset64:fonts/text-600-latin.woff2);
+}
+@font-face {
+  font-family: display;
+  font-weight: 800;
+  font-style: italic;
+  src: url(data:font/woff2;base64,@asset64:fonts/display-800-italic.woff2);
+}
+@font-face {
+  font-family: racer;
+  src: url(data:font/woff2;base64,@asset64:fonts/racer.woff2);
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+body {
+  margin: 0;
+  background: #160f26;
+  overflow: hidden;
+  color: white;
+  font-family: text, sans-serif;
+  font-weight: 600;
+}
+#scene {
+  width: 100vw;
+  height: 100vh;
+  display: block;
+}
+:root {
+  --pad: clamp(16px, 2.35vw, 52px);
+  --top: clamp(18px, 3.55vh, 48px);
+  --btn: clamp(41px, 3.32vw, 56px);
+  --accent: #55f6ef;
+  --gold: #ffcd70;
+  --ui: rgba(16, 14, 33, 0.74);
+}
+[hidden] {
+  display: none !important;
+}
+button {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: #fff;
+  background: var(--ui);
+  padding: 0;
+  border: 1px solid #ffffff43;
+  border-radius: 100px;
+  cursor: pointer;
+  font: inherit;
+  transition:
+    background 0.16s,
+    box-shadow 0.16s,
+    transform 0.13s;
+}
+button:active,
+button.held {
+  transform: scale(0.93);
+  background: #4e597dcf;
+}
+@media (hover: hover) {
+  button:hover {
+    background: #474360;
+    box-shadow: 0 0 20px #96fcff20;
+  }
+}
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+svg {
+  width: 1em;
+  height: 1em;
+  display: block;
+  flex-shrink: 0;
+}
+#hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: linear-gradient(0deg, #0b051a55, transparent 24%, transparent 82%, #08022033);
+}
+#hud button {
+  pointer-events: auto;
+  box-shadow: 0 3px 16px #120a2124;
+}
+#logo,
+.brand {
+  position: absolute;
+  top: var(--top);
+  left: var(--pad);
+  font:
+    clamp(32px, 3.59vw, 77px) / 0.8 racer,
+    sans-serif;
+  letter-spacing: -0.038em;
+  filter: drop-shadow(0 2px 4px #210c38aa);
+  transform: skew(-3deg) rotate(-3deg);
+  color: #fff;
+}
+#logo > div,
+.brand {
+  transform-origin: left center;
+}
+#logo i,
+.brand i {
+  display: block;
+  margin-top: -0.09em;
+  text-align: right;
+  letter-spacing: -0.015em;
+  font:
+    normal 0.671em/0.95 signature,
+    cursive;
+  transform: rotate(-5deg) translateX(0.18em);
+  color: #ff94ca;
+  text-shadow:
+    0 0 9px #fe2388,
+    0 1.6px 1px #661046,
+    -0.6px -0.6px 0 #fff6fb;
+}
+#buttons {
+  position: absolute;
+  right: var(--pad);
+  top: var(--top);
+  display: flex;
+  gap: clamp(7px, 0.68vw, 14px);
+  align-items: center;
+}
+#buttons button,
+.menuhead button,
+#exit {
+  width: var(--btn);
+  height: var(--btn);
+  font-size: calc(var(--btn) * 0.49);
+  line-height: 1;
+}
+#buttons .flag {
+  width: auto;
+  padding: 0 calc(var(--btn) * 0.43);
+  color: #ffe29a;
+  border-color: #ffdd955a;
+  gap: 0.38em;
+  background: #25192bd9;
+}
+#buttons .flag:hover {
+  background: #543849;
+}
+.flag span {
+  font-size: 0.69em;
+  letter-spacing: 0.065em;
+  font-weight: 800;
+}
+#mapbox {
+  position: absolute;
+  bottom: var(--top);
+  left: var(--pad);
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  --diam: clamp(118px, 13.07vw, 239px);
+}
+#radar {
+  display: block;
+  width: var(--diam);
+  height: var(--diam);
+  background: #191631cb;
+  border: 2px solid #ffffffce;
+  border-radius: 50%;
+  box-shadow: 0 4px 16px #0a082b8c !important;
+  overflow: hidden;
+}
+#mini {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#area,
+#walking {
+  display: flex;
+  align-items: center;
+  gap: 0.37em;
+  font-size: clamp(14px, 1.23vw, 24px);
+  text-shadow:
+    0 2px 4px #100622,
+    0 1px 10px #0d1122;
+  font-weight: 800;
+}
+#area i {
+  color: var(--accent);
+  font-size: 1.15em;
+}
+#dash {
+  position: absolute;
+  right: calc(var(--pad) + 5px);
+  bottom: calc(var(--top) + 1.1vh);
+  filter: drop-shadow(0 3px 5px #0c061fa8);
+  font-size: clamp(67px, 6.91vw, 131px);
+  text-align: right;
+}
+#digits {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 0.156em;
+}
+#speed {
+  font:
+    italic 800 1em/0.89 display,
+    sans-serif;
+  letter-spacing: -0.03em;
+}
+#speed span {
+  color: #ffffff6b;
+}
+.speedinfo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.397em;
+  line-height: 1;
+  font-size: 0.174em;
+  letter-spacing: 0.055em;
+  font-weight: 800;
+  padding: 0 0 0.275em;
+}
+#gear {
+  color: #09172c;
+  background: var(--accent);
+  font-weight: 800;
+  font-style: italic;
+  border-radius: 4px;
+  padding: 0.185em 0.46em;
+  font-size: 1.045em;
+}
+#rev {
+  margin: 0.115em 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.027em;
+  transform: skewX(-19deg);
+  height: 0.097em;
+}
+#rev i {
+  display: block;
+  width: 0.063em;
+  border-radius: 0.01em;
+  background: #ffffff44;
+}
+#rev i.on {
+  background: #7ffdf9;
+  box-shadow: 0 0 6px #2bf2fa83;
+}
+#rev i:nth-last-child(-n + 5) {
+  background: #ff729683;
+}
+#rev i.on:nth-last-child(-n + 5) {
+  background: #ff447c;
+  box-shadow: 0 0 9px #ff347c;
+}
+#walking {
+  position: absolute;
+  bottom: var(--top);
+  right: var(--pad);
+  border-radius: 20px;
+  background: var(--ui);
+  padding: 10px 16px;
+}
+#hint {
+  position: absolute;
+  bottom: var(--top);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1.4em;
+  text-shadow: 0 2px 6px #000b;
+  white-space: nowrap;
+  font-size: clamp(13px, 1.09vw, 19px);
+  transition: opacity 0.42s;
+}
+#hint span {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+kbd {
+  background: #1714269e;
+  font: 800 0.88em text;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.91em;
+  min-width: 1.9em;
+  padding: 0 0.43em;
+  border-radius: 0.34em;
+  border: 1px solid #ffffff8f;
+  box-shadow: 0 1px 0 #ffffff5c;
+}
+#racebar {
+  position: absolute;
+  top: var(--top);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  border-radius: 100px;
+  align-items: center;
+  font-weight: 800;
+  background: #100f23d9;
+  border: 1px solid #fff3;
+  height: var(--btn);
+  min-width: max-content;
+  font-size: clamp(14px, 1.27vw, 20px);
+}
+#racebar > span {
+  display: flex;
+  gap: 0.43em;
+  align-items: center;
+  padding: 0 1em;
+}
+#next {
+  color: var(--gold);
+}
+#timer {
+  color: var(--accent);
+}
+#left {
+  border-left: 1px solid #fff3;
+  border-right: 1px solid #fff3;
+}
+#count {
+  position: absolute;
+  top: 29%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-6deg);
+  font: clamp(50px, 8vw, 130px) racer;
+  text-shadow:
+    0 3px 3px #15072388,
+    0 6px 23px #3b153a55;
+}
+#toast {
+  position: absolute;
+  bottom: 24%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 77vw;
+  text-align: center;
+  font-size: clamp(14px, 1.21vw, 20px);
+  line-height: 1.22;
+  font-weight: 800;
+  background: #171122e3;
+  padding: 0.64em 1.19em;
+  border-radius: 50px;
+}
+#toast:empty {
+  display: none;
+}
+#mobile {
+  display: none;
+}
+#panel,
+#boot {
+  position: absolute;
+  inset: 0;
+  background: #0b091d99;
+  backdrop-filter: blur(7px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.menu {
+  width: min(88vw, 795px);
+  display: grid;
+  grid-template-columns: 40% 60%;
+  height: min(84vh, 504px);
+  background: linear-gradient(125deg, #201733fa, #121121fb);
+  border: 1px solid #fff3;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 14px 65px #08041870;
+}
+#citymap {
+  background: #12273b;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+#overview {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.mapcap {
+  display: flex;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  padding: 18px 21px 34px;
+  flex-direction: column;
+  gap: 3px;
+  background: linear-gradient(#120f22c9, transparent);
+}
+.mapcap small {
+  color: var(--accent);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  font-weight: 800;
+}
+.mapcap span {
+  font-size: 19px;
+  font-weight: 800;
+}
+#page {
+  padding: clamp(17px, 3.1vw, 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+}
+.menuhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.menuhead button {
+  font-size: 21px;
+  height: 36px;
+  width: 36px;
+  background: #ffffff10;
+}
+h1 {
+  padding: 0;
+  margin: 0;
+  font:
+    400 clamp(26px, 2.73vw, 36px) / 1.02 racer,
+    text,
+    sans-serif;
+  letter-spacing: -0.028em;
+}
+#options {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scrollbar-width: thin;
+  touch-action: pan-y;
+  padding: 2px 3px 8px 1px;
+}
+#options * {
+  touch-action: pan-y;
+}
+#options button {
+  padding: 12px 15px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  min-height: 45px;
+  background: #ffffff0b;
+  border: 1px solid #ffffff21;
+  font-weight: 800;
+  text-align: left;
+  font-size: 16px;
+  justify-content: flex-start;
+}
+#options button:hover,
+#options button.selected {
+  background: #58507978;
+  border-color: #84fff4ad;
+}
+#options button.primary {
+  background: var(--accent);
+  color: #0a1625;
+  justify-content: center;
+}
+#options button.primary:hover {
+  background: #99ffff;
+}
+#options button svg {
+  font-size: 1.15em;
+}
+#options button span:not(.details) {
+  margin-left: auto;
+  opacity: 0.68;
+  font-size: 0.86em;
+}
+#options .row {
+  display: flex;
+  gap: 10px;
+}
+#options .row button {
+  flex: 1;
+  padding: 11px;
+  justify-content: center;
+}
+#options .muted,
+#options p {
+  font-size: 14px;
+  color: #c5bbd6;
+  margin: 0;
+  line-height: 1.42;
+}
+#options .eyebrow {
+  font-size: 12px;
+  text-transform: uppercase;
+  color: #b6a9c7;
+  letter-spacing: 0.09em;
+  font-weight: 800;
+}
+#options .swatches {
+  display: flex;
+  gap: 8px;
+}
+#options button.swatch {
+  width: calc(12.5% - 7px);
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid #ffffff28;
+  border-radius: 50%;
+}
+#options .swatch.selected {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+#options .route {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+#options strong {
+  font-size: 19px;
+}
+.details {
+  font-size: 14px;
+  color: #d2cadc;
+  font-weight: 600;
+}
+#options .time {
+  font: 400 50px racer;
+  color: var(--accent);
+}
+#boot {
+  background: radial-gradient(ellipse at 50% 76%, #863153, #351744 40%, #120f26 77%);
+  display: flex;
+  flex-direction: column;
+  gap: 35px;
+  z-index: 3;
+}
+.brand {
+  position: static;
+  font-size: clamp(45px, 7vw, 85px);
+}
+#status {
+  color: #f2ddf1;
+  text-align: center;
+  max-width: 90%;
+  font-size: 16px;
+}
+.touch #mobile {
+  display: block;
+}
+.touch #hint {
+  display: none;
+}
+.touch {
+  --pad: max(15px, env(safe-area-inset-left), env(safe-area-inset-right), 2.4vw);
+  --top: max(15px, env(safe-area-inset-top), 3.35vh);
+  --btn: clamp(38px, 5.15vw, 55px);
+  --control: clamp(56px, 8.12vw, 84px);
+  --base: max(env(safe-area-inset-bottom), 4.75vh, 16px);
+}
+#steer,
+#pedals {
+  position: absolute;
+  bottom: var(--base);
+  display: flex;
+  gap: clamp(11px, 1.6vw, 23px);
+  align-items: flex-end;
+}
+#steer {
+  left: var(--pad);
+}
+#pedals {
+  right: var(--pad);
+}
+#mobile button {
+  background: #19122d80;
+  border: 1.6px solid #ffffff92;
+  box-shadow:
+    0 2px 9px #170d2a25,
+    inset 0 0 12px #ffffff13;
+  backdrop-filter: blur(3px);
+}
+#mobile button.held {
+  background: #7bf9ea70;
+  box-shadow: inset 0 0 10px #e4fffd5e;
+  transform: scale(0.95);
+}
+#steer button,
+#pedals button {
+  width: var(--control);
+  height: var(--control);
+  font-size: calc(var(--control) * 0.61);
+}
+#pedals #up {
+  height: calc(var(--control) * 1.31);
+  width: calc(var(--control) * 0.95);
+  border-radius: 24px;
+  background: #24465393;
+  border-color: #9ff9f0;
+  color: #c1fff6;
+  font-size: calc(var(--control) * 0.72);
+}
+#pedals #up.held {
+  background: #22b7b691;
+}
+#pedals #down {
+  border-radius: 21px;
+}
+#pedals #hand,
+#exit {
+  position: absolute;
+  font-size: calc(var(--btn) * 0.56);
+  height: var(--btn);
+  width: var(--btn);
+}
+#hand {
+  left: calc(var(--btn) * 0.27);
+  bottom: calc(var(--control) + 10px);
+}
+#exit {
+  left: calc(var(--pad) + var(--control) * 2.32);
+  bottom: calc(var(--base) + 3px);
+}
+.touch #dash {
+  font-size: clamp(49px, 6.95vw, 92px);
+  right: var(--pad);
+  bottom: calc(var(--base) + var(--control) * 1.81 + 10px);
+}
+.touch #walking {
+  bottom: calc(var(--base) + var(--control) * 1.81 + 10px);
+  right: var(--pad);
+  font-size: 13px;
+}
+.touch #mapbox {
+  bottom: calc(var(--base) + var(--control) + 17px);
+  gap: 6px;
+  --diam: clamp(83px, min(13.48vw, 26vh), 153px);
+}
+.touch #area {
+  font-size: clamp(12px, 1.66vw, 17px);
+}
+.touch #logo {
+  font-size: clamp(26px, 3.73vw, 49px);
+}
+.touch #toast {
+  bottom: 11%;
+}
+@media (max-height: 560px) {
+  .menu {
+    height: 92vh;
+    max-width: 740px;
+  }
+  #page {
+    padding: 14px 19px;
+    gap: 10px;
+  }
+  #options {
+    gap: 8px;
+  }
+  #options button,
+  #options .row button {
+    min-height: 35px;
+    font-size: 14px;
+    padding: 8px 11px;
+  }
+  #options .muted,
+  #options p,
+  .details {
+    font-size: 13px;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  #racebar {
+    font-size: 13px;
+  }
+}
+@media (max-width: 730px) {
+  .menu {
+    width: 94vw;
+    grid-template-columns: 36% 64%;
+  }
+  #buttons .flag span {
+    display: none;
+  }
+  #buttons .flag {
+    width: var(--btn);
+    padding: 0;
+  }
+  #hint {
+    display: none;
+  }
+  #logo {
+    font-size: 26px;
+  }
+  #buttons button,
+  .menuhead button {
+    font-size: 18px;
+  }
+  #racebar {
+    font-size: 12px;
+  }
+  #racebar > span {
+    padding: 0 0.65em;
+  }
+}
+@media (orientation: portrait) {
+  :root,
+  .touch {
+    --pad: 16px;
+    --top: max(20px, env(safe-area-inset-top));
+    --btn: 37px;
+    --control: clamp(55px, 15vw, 81px);
+  }
+  #logo,
+  .touch #logo {
+    font-size: 25px;
+  }
+  #buttons {
+    gap: 6px;
+  }
+  #buttons .flag span {
+    display: none;
+  }
+  #buttons .flag {
+    width: var(--btn);
+    padding: 0;
+  }
+  .touch #dash,
+  #dash {
+    font-size: 53px;
+  }
+  .touch #mapbox,
+  #mapbox {
+    --diam: 94px;
+  }
+  .touch #mapbox {
+    bottom: calc(var(--base) + var(--control) + 28px);
+  }
+  #racebar {
+    top: calc(var(--top) + 51px);
+    font-size: 14px;
+  }
+  .menu {
+    height: 90vh;
+    max-height: 776px;
+    display: flex;
+    flex-direction: column;
+  }
+  #citymap {
+    flex: 0 0 31%;
+  }
+  #page {
+    flex: 1;
+    padding: 16px 21px;
+    gap: 14px;
+  }
+  #overview {
+    object-fit: contain;
+  }
+  .mapcap {
+    padding: 12px;
+  }
+  .mapcap span {
+    font-size: 14px;
+  }
+  #options button {
+    font-size: 15px;
+    padding: 10px 12px;
+  }
+  .touch #toast {
+    bottom: 33%;
+  }
+}
+@media (orientation: landscape) and (max-height: 355px) {
+  .touch #mapbox {
+    --diam: 77px;
+    gap: 3px;
+    bottom: calc(var(--base) + var(--control) + 9px);
+  }
+  .touch #dash {
+    font-size: 41px;
+  }
+}
+
+#citymap {
+  cursor: pointer;
+  background: #2c69a3;
+}
+#hud #gpsbar {
+  position: absolute;
+  left: 46%;
+  top: var(--top);
+  transform: translateX(-50%);
+  height: var(--btn);
+  padding: 0 15px;
+  background: #101a30ea;
+  max-width: 35vw;
+  font-size: clamp(12px, 1.2vw, 18px);
+  letter-spacing: 0;
+}
+#gpsArrow {
+  color: var(--gold);
+  width: 1.45em;
+  height: 1.45em;
+}
+#gpsName {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#gpsDist {
+  white-space: nowrap;
+  color: var(--gold);
+}
+#atlasView {
+  position: fixed;
+  inset: 0;
+  background: #2c69a3;
+  --gap: clamp(10px, 2.7vh, 30px);
+  --side: clamp(262px, 30vw, 385px);
+  --fz: clamp(13px, 1.4vw, 17px);
+  --tap: clamp(36px, 6.1vh, 49px);
+}
+#fullMap {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+#mapTools,
+#northMark,
+#scaleMark {
+  position: absolute;
+  left: max(env(safe-area-inset-left), var(--gap));
+}
+#mapTools {
+  display: grid;
+  gap: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+#mapTools button,
+#mapClose {
+  width: var(--tap);
+  height: var(--tap);
+  font-size: calc(var(--tap) * 0.52);
+  background: #0d1a32ed;
+  border: 1px solid #ffffff4a;
+}
+#mapTools button {
+  border-radius: 13px;
+}
+#mapTools svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#northMark {
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  width: var(--tap);
+  top: var(--gap);
+  font-weight: 800;
+  font-size: 12px;
+  gap: 3px;
+  text-shadow: 0 2px 4px #1026408a;
+}
+#northMark svg {
+  font-size: 20px;
+}
+#scaleMark {
+  pointer-events: none;
+  text-align: center;
+  white-space: nowrap;
+  border-bottom: 2px solid white;
+  bottom: calc(var(--gap) + 4px);
+  font-size: 11px;
+  padding: 4px 0;
+  text-shadow: 0 1px 5px #000;
+}
+#atlasSheet {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--gap) * 0.72);
+  right: max(env(safe-area-inset-right), var(--gap));
+  top: var(--gap);
+  bottom: var(--gap);
+  width: var(--side);
+  padding: clamp(12px, 2.45vh, 25px);
+  border-radius: 21px;
+  background: linear-gradient(145deg, #152846fa, #0c152bfb);
+  border: 1px solid #fff3;
+  box-shadow: 0 8px 36px #081f4359;
+  font-size: var(--fz);
+}
+#atlasSheet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#atlasSheet h2 {
+  font-size: 1.8em;
+  line-height: 1.07;
+  margin: 3px 0 0;
+  letter-spacing: -0.03em;
+}
+#atlasSheet header small {
+  display: block;
+  color: var(--accent);
+  font-size: 0.72em;
+  letter-spacing: 0.23em;
+  font-weight: 800;
+}
+#poiHeader {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: #a0ccff13;
+  border: 1px solid #ffffff15;
+  padding: 0.78em 0.65em;
+  border-radius: 14px;
+}
+#poiHeader strong {
+  display: block;
+  font-size: 1.05em;
+  font-weight: 800;
+}
+#poiHeader i {
+  font-size: 1.62em;
+  color: var(--gold);
+}
+#poiDetail {
+  display: block;
+  font-weight: 500;
+  color: #b8cfe2;
+  margin-top: 2px;
+  font-size: 0.83em;
+}
+#places {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #6893ad transparent;
+  scrollbar-width: thin;
+}
+#places,
+#places * {
+  touch-action: pan-y;
+}
+#places::-webkit-scrollbar {
+  width: 3px;
+  height: 3px;
+}
+#places::-webkit-scrollbar-thumb {
+  background: #6f93ac;
+  border-radius: 4px;
+}
+#places button {
+  min-height: clamp(40px, 6.6vh, 54px);
+  border: 1px solid transparent;
+  border-radius: 11px;
+  font-size: 0.94em;
+  width: 100%;
+  justify-content: flex-start;
+  background: transparent;
+  text-align: left;
+  padding: 5px 8px;
+  font-weight: 600;
+}
+#places button svg {
+  font-size: 1.36em;
+  color: #8ed9f6;
+}
+#places button small {
+  color: #aec6de;
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 0.85em;
+}
+#places button.current,
+#places button:hover,
+#mapTools button:hover,
+#mapClose:hover {
+  background: #37618766;
+  border-color: #7edbe957;
+}
+#places button.current svg {
+  color: var(--gold);
+}
+#atlasActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55em;
+}
+#atlasActions button {
+  color: #101d2d;
+  background: var(--gold);
+  font-weight: 800;
+  min-height: calc(var(--tap) + 3px);
+  border: 0;
+  border-radius: 12px;
+  font-size: 0.95em;
+  gap: 5px;
+}
+#atlasActions button svg {
+  font-size: 1.3em;
+}
+#atlasActions #goThere {
+  background: var(--accent);
+}
+#atlasActions button:disabled {
+  color: #bbcad7;
+  background: #374a64 !important;
+  opacity: 0.7;
+  cursor: default;
+}
+#atlasActions #clearPath {
+  grid-column: 1/-1;
+  color: #fdb9c9;
+  min-height: 30px;
+  background: #ffffff0a;
+  font-size: 0.9em;
+}
+#atlasRace {
+  color: #bacede;
+  line-height: 1.55;
+}
+@media (max-height: 430px) {
+  #atlasSheet {
+    padding: 10px 13px;
+    gap: 7px;
+  }
+  #atlasSheet h2 {
+    font-size: 1.54em;
+  }
+  #poiHeader {
+    padding: 7px;
+  }
+  #places button {
+    min-height: 37px;
+  }
+}
+@media (max-width: 840px) and (orientation: landscape) {
+  #hud #gpsbar {
+    left: 44%;
+    max-width: 32vw;
+    padding: 0 10px;
+    gap: 6px;
+  }
+}
+@media (max-width: 715px) {
+  #hud #gpsbar {
+    left: 50%;
+    top: calc(var(--top) + var(--btn) + 6px);
+    max-width: 66vw;
+    height: 34px;
+  }
+}
+@media (orientation: portrait) {
+  #atlasView {
+    --gap: 12px;
+  }
+  #atlasSheet {
+    left: 10px;
+    right: 10px;
+    top: auto;
+    bottom: max(env(safe-area-inset-bottom), 10px);
+    width: auto;
+    padding: 12px;
+    gap: 7px;
+  }
+  #atlasSheet header h2 {
+    font-size: 1.5em;
+  }
+  #mapTools {
+    top: 28%;
+    gap: 5px;
+  }
+  #northMark {
+    left: 12px;
+  }
+  #scaleMark {
+    top: 15px;
+    bottom: auto;
+    left: auto;
+    right: 14px;
+  }
+  #places {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex: auto;
+  }
+  #places,
+  #places * {
+    touch-action: pan-x;
+  }
+  #places button {
+    min-height: 42px;
+    white-space: nowrap;
+    width: auto;
+    flex: none;
+    background: #ffffff09;
+    margin-right: 6px;
+  }
+  #places button small {
+    display: none;
+  }
+  #poiHeader {
+    padding: 6px 10px;
+  }
+}
+
+    </style>
+  </head>
+  <body>
+    <canvas id="scene" aria-label="Sunset Bay üç boyutlu sürüş alanı"></canvas>
+    <div id="hud">
+      <div id="logo">
+        <div>CORTEX</div>
+        <i>Sunset Bay</i>
+      </div>
+      <div id="buttons">
+        <button id="flag" class="flag" aria-label="Yarışlar" title="Yarışlar (G)">
+          <i data-icon="flag"></i> <span>YARIŞ</span>
+        </button>
+        <button id="camera" title="Kamera (C)" aria-label="Kamera" data-icon="camera"></button>
+        <button id="audio" title="Ses (M)" aria-label="Ses" data-icon="volume"></button>
+        <button id="pause" title="Duraklat (Esc)" aria-label="Duraklat" data-icon="pause"></button>
+      </div>
+      <button id="gpsbar" hidden aria-label="Rotayı göster">
+        <svg id="gpsArrow" viewBox="0 0 24 24"><path d="M12 1 22 21 12 17 2 21Z" fill="currentColor" /></svg
+        ><span id="gpsName"></span><b id="gpsDist"></b>
+      </button>
+      <div id="racebar" hidden><span id="next"></span><span id="left"></span><span id="timer"></span></div>
+      <div id="mapbox">
+        <button id="radar" title="Harita (H)" aria-label="Haritayı aç">
+          <canvas width="380" height="380" id="mini"></canvas>
+        </button>
+        <div id="area"><i data-icon="pin"></i><span id="place">Palmiye Sahili</span></div>
+      </div>
+      <div id="dash">
+        <div id="digits">
+          <b id="speed"></b>
+          <div class="speedinfo"><span id="gear">D1</span><span>KM/SA</span></div>
+        </div>
+        <div id="rev"></div>
+      </div>
+      <div id="walking" hidden><i data-icon="car"></i><span id="away"></span></div>
+      <div id="hint"></div>
+      <div id="mobile">
+        <button id="exit" aria-label="Araçtan in" data-icon="exit"></button>
+        <div id="steer">
+          <button data-key="left" aria-label="Sol" data-icon="left"></button
+          ><button data-key="right" aria-label="Sağ" data-icon="right"></button>
+        </div>
+        <div id="pedals">
+          <button data-key="hand" id="hand" aria-label="El freni" data-icon="hand"></button>
+          <button data-key="down" id="down" aria-label="Fren veya geri git" data-icon="brake"></button>
+          <button data-key="up" id="up" aria-label="Gaz" data-icon="gas"></button>
+        </div>
+      </div>
+      <div id="count"></div>
+      <div role="status" id="toast"></div>
+    </div>
+    <div id="panel" hidden>
+      <div class="menu">
+        <section id="citymap">
+          <canvas id="overview" width="508" height="700"></canvas>
+          <div class="mapcap"><small>SUNSET BAY</small><span id="mapPlace"></span></div>
+        </section>
+        <section id="page">
+          <div class="menuhead">
+            <h1 id="title">Mola</h1>
+            <button id="resumeX" aria-label="Kapat" data-icon="close"></button>
+          </div>
+          <div id="options"></div>
+        </section>
+      </div>
+    </div>
+    <div id="atlasView" role="dialog" aria-label="Sunset Bay haritası" hidden>
+      <canvas id="fullMap" aria-label="Harita üzerinde hedef seç"></canvas>
+      <div id="mapTools">
+        <button id="zoomIn" aria-label="Yakınlaştır">
+          <svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16" /></svg>
+        </button>
+        <button id="zoomOut" aria-label="Uzaklaştır">
+          <svg viewBox="0 0 24 24"><path d="M4 12h16" /></svg>
+        </button>
+        <button id="mapLocate" aria-label="Konumumu göster">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="7.5" />
+            <circle fill="currentColor" cx="12" cy="12" r="2" />
+            <path d="M12 1v3m0 16v3M1 12h3m16 0h3" />
+          </svg>
+        </button>
+        <button id="mapFit" aria-label="Haritanın tamamı">
+          <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6" /></svg>
+        </button>
+      </div>
+      <div id="northMark">
+        <svg viewBox="0 0 24 24" fill="#fff">
+          <path d="M12 0 21 22 12 18 3 22Z" />
+          <path fill="#51e6f3" d="M12 0v18l-9 4Z" /></svg
+        >K
+      </div>
+      <span id="scaleMark"></span>
+      <section id="atlasSheet">
+        <header>
+          <div>
+            <small>SUNSET BAY</small>
+            <h2>Harita</h2>
+          </div>
+          <button id="mapClose" data-icon="close" aria-label="Haritayı kapat"></button>
+        </header>
+        <div id="poiHeader">
+          <i id="poiPin"></i>
+          <div><strong id="poiName"></strong><span id="poiDetail"></span></div>
+        </div>
+        <div id="places"></div>
+        <div id="atlasRace" hidden>Yarış sırasında hızlı geçiş ve rota seçimi kapalı. Sarı yolu takip et.</div>
+        <footer id="atlasActions">
+          <button id="clearPath" hidden>Rotayı sil</button>
+          <button id="placeRoute">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2">
+              <circle cx="5" cy="18" r="3" />
+              <circle cx="19" cy="6" r="3" />
+              <path d="M8 18h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8" /></svg
+            >Rota çiz
+          </button>
+          <button id="goThere">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 1 3 14h8l-2 9 12-14h-8l3-8Z" /></svg>Hızlı
+            git
+          </button>
+        </footer>
+      </section>
+    </div>
+    <div id="boot">
+      <div class="brand">CORTEX<i>Sunset Bay</i></div>
+      <div id="status">Şehir yükleniyor…</div>
+    </div>
+    <script>
+/*@game*/
+    </script>
+  </body>
+</html>
+
+<!--
+web/Three-LICENSE.txt
+The MIT License
+
+Copyright © 2010-2023 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+web/fonts/barlow-LICENSE.txt
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-ThinItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-ExtraLight.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-ExtraLightItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-Light.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-LightItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-Regular.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-Italic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-Medium.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-MediumItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-SemiBold.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-SemiBoldItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-Bold.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-BoldItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-ExtraBold.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-ExtraBoldItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-Black.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-BlackItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+–––––––––––––––––––––––––––––-
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+–––––––––––––––––––––––––––––-
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting – in part or in whole – any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+web/fonts/barlow-condensed-LICENSE.txt
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-ThinItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-ExtraLight.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-ExtraLightItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-Light.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-LightItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-Regular.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-Italic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-Medium.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-MediumItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-SemiBold.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-SemiBoldItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-Bold.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-BoldItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-ExtraBold.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-ExtraBoldItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-Black.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-BlackItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+–––––––––––––––––––––––––––––-
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+–––––––––––––––––––––––––––––-
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting – in part or in whole – any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+web/fonts/racing-sans-one-LICENSE.txt
+Copyright (c) 2012, Pablo Impallari (www.impallari.com|impallari@gmail.com) and Rodrigo Fuenzalida (www.rfuenzalida.com), with Reserved Font Name Racing Sans.
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+–––––––––––––––––––––––––––––-
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+–––––––––––––––––––––––––––––-
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting – in part or in whole – any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+web/fonts/yellowtail-LICENSE.txt
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI). All rights reserved. Available under the Apache 2.0 licence. http://www.apache.org/licenses/LICENSE-2.0.html
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+-->
