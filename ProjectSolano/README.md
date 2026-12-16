@@ -25,6 +25,10 @@ All content comes from code. A Python script builds the materials, the level and
    The script is in `Content/Python`, which UE adds to the Python path automatically. On a first run it takes a few minutes while shaders compile. It ends with a summary and a list of warnings. You can re-run it at any time; each run rebuilds everything.
 5. **Play.** Open `/Game/Solano/Maps/L_SolanoSlice` (it is already the startup map) and press **Play**.
 
+## Android (APK)
+
+The project is configured for Android: a single arm64 Vulkan APK, landscape orientation, touch controls (virtual sticks plus on-screen buttons) and lighter settings for phones. Run `PackageAndroid.bat` once the Android SDK and NDK are installed. For the full step-by-step guide in Turkish, see [ANDROID.md](ANDROID.md).
+
 ## Controls
 
 | Action | Keyboard / mouse | Gamepad |

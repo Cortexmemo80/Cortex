@@ -10,7 +10,9 @@
 #include "Engine/Font.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/InputSettings.h"
 #include "GameFramework/PlayerController.h"
+#include "HAL/PlatformMisc.h"
 #include "RenderUtils.h"
 
 namespace SolanoHUDStyle
@@ -38,6 +40,7 @@ void ASolanoHUD::BeginPlay()
 	Super::BeginPlay();
 	StartTime = GetWorld()->GetTimeSeconds();
 	LastDrawTime = StartTime;
+	bTouchMode = bForceTouchControls || FPlatformMisc::SupportsTouchInput() || GetDefault<UInputSettings>()->bAlwaysShowTouchInterface;
 }
 
 float ASolanoHUD::UIScale() const
@@ -86,6 +89,11 @@ void ASolanoHUD::DrawHUD()
 	PromptTimer -= Dt;
 	DrawPrompts(Pawn);
 	DrawControlsHint();
+	if (bTouchMode)
+	{
+		UpdateTouchControls(PC, Vehicle != nullptr);
+		DrawTouchControls();
+	}
 	DrawBusted();
 }
 
@@ -188,7 +196,8 @@ void ASolanoHUD::DrawRadar(APawn* Pawn, float Dt)
 	const float RangeCm = FMath::Lerp(RadarRangeOnFoot, RadarRangeDriving, RadarZoom);
 
 	FRadarFrame Frame;
-	Frame.Center = FVector2D(Margin + Radius, Canvas->ClipY - Margin - Radius);
+	Frame.Center = bTouchMode ? FVector2D(Margin + Radius, Margin + Radius)
+		: FVector2D(Margin + Radius, Canvas->ClipY - Margin - Radius);
 	Frame.Radius = Radius;
 	Frame.Origin = Pawn->GetActorLocation();
 	Frame.Yaw = GetOwningPlayerController() ? GetOwningPlayerController()->GetControlRotation().Yaw : Pawn->GetActorRotation().Yaw;
@@ -360,8 +369,8 @@ void ASolanoHUD::DrawSpeedometer(const ASolanoVehicle* Vehicle)
 	const float S = UIScale();
 	const float W = 250.f * S;
 	const float H = 118.f * S;
-	const float X = Canvas->ClipX - W - 42.f * S;
-	const float Y = Canvas->ClipY - H - 42.f * S;
+	const float X = bTouchMode ? (Canvas->ClipX - W) * 0.5f : Canvas->ClipX - W - 42.f * S;
+	const float Y = Canvas->ClipY - H - (bTouchMode ? 24.f : 42.f) * S;
 
 	DrawRect(SolanoHUDStyle::Panel, X, Y, W, H);
 	DrawRect(SolanoHUDStyle::Accent, X, Y, 3.f * S, H);
@@ -440,7 +449,14 @@ void ASolanoHUD::DrawPrompts(APawn* Pawn)
 		CachedPrompt.Reset();
 		if (const ASolanoVehicle* V = Char->FindEnterableVehicle())
 		{
-			CachedPrompt = V->IsAIDriven() ? TEXT("Press  E  to carjack") : TEXT("Press  E  to enter vehicle");
+			if (bTouchMode)
+			{
+				CachedPrompt = V->IsAIDriven() ? TEXT("Tap  CAR  to carjack") : TEXT("Tap  CAR  to enter vehicle");
+			}
+			else
+			{
+				CachedPrompt = V->IsAIDriven() ? TEXT("Press  E  to carjack") : TEXT("Press  E  to enter vehicle");
+			}
 		}
 	}
 	if (CachedPrompt.IsEmpty())
@@ -463,15 +479,29 @@ void ASolanoHUD::DrawControlsHint()
 	}
 	const float Alpha = FMath::Clamp((ControlsHintDuration - Age) / 2.f, 0.f, 1.f);
 	const float S = UIScale();
-	static const TCHAR* Lines[] = {
+	static const TCHAR* KeyLines[] = {
 		TEXT("WASD / Left stick  -  move / drive"),
 		TEXT("Shift  sprint      Alt  walk      Space  jump / handbrake"),
 		TEXT("E  enter / exit / carjack      H  horn      L  headlights"),
 		TEXT("C  cockpit / chase camera      R  radio station"),
 	};
+	static const TCHAR* TouchLines[] = {
+		TEXT("Left stick  -  walk  /  drive: up = gas, down = brake & reverse"),
+		TEXT("Right stick  -  look around"),
+		TEXT("CAR  enter / exit / carjack      Buttons on the right for the rest"),
+	};
+	TArray<const TCHAR*> Lines;
+	if (bTouchMode)
+	{
+		Lines.Append(TouchLines, UE_ARRAY_COUNT(TouchLines));
+	}
+	else
+	{
+		Lines.Append(KeyLines, UE_ARRAY_COUNT(KeyLines));
+	}
 	FLinearColor Col = SolanoHUDStyle::TextDim;
 	Col.A *= Alpha;
-	float Y = 40.f * S;
+	float Y = (bTouchMode ? 320.f : 40.f) * S;   // touch: below the top-left radar
 	for (const TCHAR* Line : Lines)
 	{
 		DrawShadowText(Line, 42.f * S, Y, Col, GEngine->GetSmallFont(), 1.05f * S);

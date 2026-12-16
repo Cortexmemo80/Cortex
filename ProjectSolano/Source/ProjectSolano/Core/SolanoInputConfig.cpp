@@ -98,6 +98,10 @@ void USolanoInputConfig::Build()
 	MapKey(DrivingContext, Brake, EKeys::S);
 	MapKey(DrivingContext, Brake, EKeys::Down);
 	MapKey(DrivingContext, Brake, EKeys::Gamepad_LeftTriggerAxis);
+	// Left stick Y as gas (up) / brake-reverse (down): this is what the touch screen's virtual
+	// joystick emits on Android/iOS. The vehicle clamps each to [0,1], so the opposite half is ignored.
+	MapKey(DrivingContext, Throttle, EKeys::Gamepad_LeftY);
+	MapKey(DrivingContext, Brake, EKeys::Gamepad_LeftY, Negate);
 	MapKey(DrivingContext, Steer, EKeys::D);
 	MapKey(DrivingContext, Steer, EKeys::Right);
 	MapKey(DrivingContext, Steer, EKeys::A, Negate);

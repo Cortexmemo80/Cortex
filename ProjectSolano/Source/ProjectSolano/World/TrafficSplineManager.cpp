@@ -31,6 +31,15 @@ void ATrafficSplineManager::BeginPlay()
 {
 	Super::BeginPlay();
 	GatherRoads();
+
+#if PLATFORM_ANDROID || PLATFORM_IOS
+	// Each traffic car is a full Chaos vehicle simulation; phones get a lighter population and
+	// a tighter spawn ring so the density around the player still looks right.
+	MaxVehicles = FMath::Max(6, MaxVehicles * 2 / 5);
+	MaxPedestrians = FMath::Max(8, MaxPedestrians / 2);
+	VehicleSpawnMax = FMath::Min(VehicleSpawnMax, 15000.f);
+	VehicleDespawn = FMath::Min(VehicleDespawn, 20000.f);
+#endif
 }
 
 void ATrafficSplineManager::GatherRoads()

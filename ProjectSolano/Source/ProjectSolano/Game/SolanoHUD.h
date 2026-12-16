@@ -7,6 +7,7 @@
 class ASolanoRoad;
 class ASolanoVehicle;
 class UFont;
+class UInputAction;
 
 /**
  * Minimal, cinematic Canvas HUD:
@@ -14,6 +15,8 @@ class UFont;
  *  - wanted stars (top-right), flashing while police are searching
  *  - digital speedometer + gear + segmented tachometer (bottom-right) while driving
  *  - radio station toast, context prompts, controls hint and BUSTED overlay
+ *  - on touch devices (Android/iOS): on-screen buttons that inject Enhanced Input actions; movement,
+ *    steering, throttle/brake and camera come from the engine's virtual joysticks (gamepad sticks)
  * Everything is drawn procedurally, so no UMG or texture assets are required.
  */
 UCLASS()
@@ -28,6 +31,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Solano|HUD") float RadarRangeDriving = 14000.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Solano|HUD") bool bUseMPH = true;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Solano|HUD") float ControlsHintDuration = 14.f;
+
+	/** Force the touch buttons on desktop (use with Input Settings > Use Mouse For Touch to test in the editor). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Solano|HUD") bool bForceTouchControls = false;
 
 	virtual void BeginPlay() override;
 	virtual void DrawHUD() override;
@@ -58,6 +64,24 @@ private:
 	static bool ClipSegmentToCircle(const FVector2D& Center, float Radius, FVector2D& A, FVector2D& B);
 
 	float UIScale() const;
+
+	// Touch controls (SolanoHUDTouch.cpp)
+	struct FTouchButton
+	{
+		FName Id;
+		FString Label;
+		FVector2D Center = FVector2D::ZeroVector;
+		float Radius = 40.f;
+		bool bHold = false;                 // inject every frame while held, else once per press
+		const UInputAction* Action = nullptr;
+	};
+	void LayoutTouchButtons(bool bDriving, TArray<FTouchButton>& Out) const;
+	void UpdateTouchControls(APlayerController* PC, bool bDriving);
+	void DrawTouchControls();
+
+	bool bTouchMode = false;
+	TArray<FTouchButton> TouchButtons;
+	TSet<FName> TouchPressed;
 
 	TArray<TWeakObjectPtr<ASolanoRoad>> Roads;
 	float RoadRefreshTimer = 0.f;
